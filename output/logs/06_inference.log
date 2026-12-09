@@ -1,0 +1,73 @@
+Identifying variation with teacher fixed effects:
+                                         Control GPT Base GPT Tutor
+Classrooms                                    17       13        14
+Teacher has classes in $\\geq 2$ arms         16        7        14
+Teacher has a single class in the sample       1        6         0
+Teachers: 18 | with >= 2 arms: 11 
+Teachers with both a Control and a GPT Base class: 4 
+
+Baseline coefficients under alternative inference procedures:
+                      est se_cr1 p_paper   p_tG se_cr3  p_cr3 p_wild
+Part2Tot GPTBase   0.1370 0.0310  0.0000 0.0001 0.0570 0.0205 0.0026
+Part2Tot GPTTutor  0.3613 0.0317  0.0000 0.0000 0.0514 0.0000 0.0000
+Part3Tot GPTBase  -0.0543 0.0224  0.0155 0.0197 0.0466 0.2498 0.1079
+Part3Tot GPTTutor -0.0043 0.0134  0.7470 0.7486 0.0234 0.8546 0.7772
+                  t_crit_wild   p_ri
+Part2Tot GPTBase       2.7639 0.0104
+Part2Tot GPTTutor      3.2666 0.0002
+Part3Tot GPTBase       2.9499 0.0792
+Part3Tot GPTTutor      2.4232 0.8096
+Conventional 5% critical value for |t|, t(G-1): 2.017 
+
+Leave-one-classroom-out range of the estimates:
+$Part2Tot
+     GPTBase GPTTutor
+[1,]  0.1190   0.3413
+[2,]  0.1635   0.3918
+
+$Part3Tot
+     GPTBase GPTTutor
+[1,] -0.0683  -0.0109
+[2,] -0.0302   0.0037
+
+Leave-one-teacher-out range of the estimates:
+$Part2Tot
+     GPTBase GPTTutor
+[1,]  0.1205   0.3378
+[2,]  0.1657   0.3916
+
+$Part3Tot
+     GPTBase GPTTutor
+[1,] -0.0763  -0.0161
+[2,] -0.0315   0.0046
+
+Most influential classrooms for the GPT Base exam effect (estimate when dropped):
+    10H     10M      9R      9E     11Y      9K 
+-0.0683 -0.0624 -0.0620 -0.0381 -0.0316 -0.0302 
+
+Sensitivity of the GPT Base exam effect:
+                                          est     se   p_tG p_wild   p_ri    N
+Baseline (paper's specification)      -0.0543 0.0224 0.0197 0.1079 0.0792 2848
+No teacher fixed effects              -0.0200 0.0210 0.3478 0.3815 0.3748 2848
+Grade $\\times$ session fixed effects -0.0353 0.0207 0.0956 0.2551 0.2344 2848
+GPT Base and control classes only     -0.0912 0.0194 0.0001 0.0446 0.0190 1886
+\\quad without teacher fixed effects  -0.0214 0.0202 0.2993 0.3435 0.3378 1886
+                                       G
+Baseline (paper's specification)      44
+No teacher fixed effects              44
+Grade $\\times$ session fixed effects 44
+GPT Base and control classes only     30
+\\quad without teacher fixed effects  30
+
+Gap regression: Baseline controls  N = 2848 
+            est     se       t p     lo     hi wild_p
+GPTBase  0.1914 0.0269  7.1243 0 0.1372 0.2455  1e-04
+GPTTutor 0.3656 0.0250 14.6226 0 0.3152 0.4160  0e+00
+  GPT Base = GPT Tutor: p = 9.44e-08 | wild p = 0.00240024 
+
+Gap regression: Session effects only  N = 2899 
+            est     se       t p     lo     hi wild_p
+GPTBase  0.2249 0.0305  7.3683 0 0.1633 0.2864      0
+GPTTutor 0.3924 0.0299 13.1079 0 0.3320 0.4527      0
+  GPT Base = GPT Tutor: p = 1.73e-05 | wild p = 0.00020002 
+Control mean of the gap: -0.038 

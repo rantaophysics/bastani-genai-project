@@ -1,0 +1,27 @@
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Practice score (Part 2)} & \multicolumn{2}{c}{Exam score (Part 3)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & GPT Base & GPT Tutor & GPT Base & GPT Tutor \\
+\midrule
+Session 1 & 0.155$^{***}$ & 0.262$^{***}$ & $-$0.044 & 0.040 \\
+ & (0.044) & (0.048) & (0.041) & (0.040) \\
+Session 2 & 0.004 & 0.242$^{***}$ & $-$0.099$^{**}$ & $-$0.060 \\
+ & (0.043) & (0.045) & (0.037) & (0.041) \\
+Session 3 & 0.225$^{***}$ & 0.459$^{***}$ & $-$0.054 & 0.018 \\
+ & (0.045) & (0.054) & (0.049) & (0.052) \\
+Session 4 & 0.156$^{***}$ & 0.476$^{***}$ & $-$0.023 & $-$0.024 \\
+ & (0.050) & (0.053) & (0.030) & (0.031) \\
+\addlinespace
+\multicolumn{5}{l}{\emph{$H_0$: equal effects in all four sessions}} \\
+$p$-value, $F(3, G-1)$ & $<$0.001 & 0.002 & 0.191 & 0.404 \\
+$p$-value, wild cluster bootstrap & $<$0.001 & 0.010 & 0.266 & 0.511 \\
+\addlinespace
+\multicolumn{5}{l}{\emph{Linear trend: change in effect per session}} \\
+Slope & 0.021 & 0.084$^{***}$ & 0.010 & $-$0.013 \\
+ & (0.018) & (0.021) & (0.016) & (0.017) \\
+$p$-value, wild cluster bootstrap & 0.275 & 0.002 & 0.571 & 0.472 \\
+\midrule
+Observations & \multicolumn{2}{c}{2{,}848} & \multicolumn{2}{c}{2{,}848} \\
+\bottomrule
+\end{tabular}

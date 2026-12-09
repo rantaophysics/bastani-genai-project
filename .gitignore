@@ -1,0 +1,8 @@
+# Data are downloaded by R/01_get_data.R and are not redistributed here
+data/*
+!data/README.md
+# Binary intermediate results (the text logs in output/logs are tracked)
+output/logs/*.rds
+.Rhistory
+.RData
+.Rproj.user

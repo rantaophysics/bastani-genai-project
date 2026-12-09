@@ -1,0 +1,59 @@
+Quantile regression, exam score (cluster bootstrap, B = 999 )
+
+ GPTBase 
+        0.1     0.2     0.3     0.4     0.5     0.6     0.7     0.8     0.9
+est  0.0087  0.0034 -0.0269 -0.0399 -0.0665 -0.0772 -0.0766 -0.0747 -0.0778
+se   0.0266  0.0308  0.0347  0.0377  0.0433  0.0522  0.0595  0.0614  0.0648
+lo  -0.0468 -0.0599 -0.0985 -0.1226 -0.1466 -0.1660 -0.1942 -0.2009 -0.2003
+hi   0.0595  0.0642  0.0480  0.0286  0.0301  0.0482  0.0540  0.0490  0.0639
+
+ GPTTutor 
+        0.1     0.2     0.3     0.4     0.5     0.6     0.7     0.8     0.9
+est  0.0109  0.0076 -0.0041 -0.0078 -0.0131 -0.0116 -0.0040 -0.0028 -0.0091
+se   0.0177  0.0249  0.0254  0.0250  0.0267  0.0312  0.0350  0.0388  0.0448
+lo  -0.0314 -0.0411 -0.0578 -0.0682 -0.0676 -0.0682 -0.0797 -0.0832 -0.0922
+hi   0.0420  0.0569  0.0458  0.0339  0.0379  0.0564  0.0595  0.0682  0.0860
+
+Unconditional exam-score quantiles in the control group:
+  10%   20%   30%   40%   50%   60%   70%   80%   90% 
+0.000 0.050 0.111 0.181 0.275 0.364 0.463 0.575 0.750 
+
+ practice GPTBase by GPA tercile:
+                          est     se      p
+GPTBase:gpa_tercLow    0.2110 0.0323 0.0000
+GPTBase:gpa_tercMiddle 0.1335 0.0365 0.0007
+GPTBase:gpa_tercHigh   0.0813 0.0364 0.0309
+  equality p = 0.0060, wild p = 0.0075
+
+ practice GPTTutor by GPA tercile:
+                           est     se p
+gpa_tercLow:GPTTutor    0.4138 0.0352 0
+gpa_tercMiddle:GPTTutor 0.3541 0.0421 0
+gpa_tercHigh:GPTTutor   0.3163 0.0321 0
+  equality p = 0.0407, wild p = 0.0829
+
+ exam GPTBase by GPA tercile:
+                           est     se      p
+GPTBase:gpa_tercLow    -0.0216 0.0279 0.4434
+GPTBase:gpa_tercMiddle -0.0745 0.0318 0.0237
+GPTBase:gpa_tercHigh   -0.0630 0.0286 0.0329
+  equality p = 0.2461, wild p = 0.2661
+
+ exam GPTTutor by GPA tercile:
+                            est     se      p
+gpa_tercLow:GPTTutor    -0.0081 0.0210 0.7005
+gpa_tercMiddle:GPTTutor -0.0263 0.0286 0.3641
+gpa_tercHigh:GPTTutor    0.0156 0.0216 0.4744
+  equality p = 0.3338, wild p = 0.3951
+
+GPA tercile cut-offs: 0.776 0.886 
+
+LPM: exam_zero  control mean 0.125 
+             est     se       t      p      lo     hi wild_p
+GPTBase  -0.0202 0.0260 -0.7748 0.4427 -0.0726 0.0323 0.5503
+GPTTutor  0.0044 0.0207  0.2117 0.8333 -0.0373 0.0461 0.8757
+
+LPM: exam_half  control mean 0.272 
+             est     se       t      p      lo      hi wild_p
+GPTBase  -0.0872 0.0326 -2.6755 0.0105 -0.1528 -0.0215 0.0772
+GPTTutor -0.0061 0.0221 -0.2760 0.7838 -0.0507  0.0385 0.8241

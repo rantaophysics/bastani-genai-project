@@ -1,0 +1,26 @@
+Observations: 2899 | students: 839 | classrooms: 44 
+             Control GPT Base GPT Tutor
+classrooms        17       13        14
+students         320      242       277
+observations    1076      838       985
+
+Observations by session and arm:
+   
+    Control GPT Base GPT Tutor
+  1     297      214       257
+  2     238      209       247
+  3     283      214       245
+  4     258      201       236
+
+Balance p-values (clustered joint test):
+             gpa_prev                female     private_tutorship 
+                0.858                 0.981                 0.220 
+n_weekday_study_hours      education_parent           chatgpt_use 
+                0.630                 0.394                 0.065 
+
+Mean sessions attended by arm:
+  Control  GPT Base GPT Tutor 
+    3.362     3.463     3.556 
+Joint test of equal attendance, p = 0.177 
+
+Rows with missing prior GPA: 50 | missing grader: 1 
