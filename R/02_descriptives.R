@@ -52,6 +52,13 @@ att_m   <- tapply(stu$n_sessions, stu$arm, mean)
 cat("\nMean sessions attended by arm:\n"); print(round(att_m, 3))
 cat("Joint test of equal attendance, p =", round(att_p, 3), "\n")
 
+## ---- Classroom-sessions with no data ------------------------------------------
+cs <- table(df$Class, df$Session)
+missing_cs <- which(cs == 0, arr.ind = TRUE)
+missing_tab <- data.frame(Class = rownames(cs)[missing_cs[, 1]], Session = colnames(cs)[missing_cs[, 2]])
+missing_tab$arm <- as.character(df$arm[match(missing_tab$Class, df$Class)])
+cat("\nClassroom-sessions with no observations:\n"); print(missing_tab, row.names = FALSE)
+
 ## ---- Missing controls -----------------------------------------------------------
 n_miss_gpa    <- sum(is.na(df$gpa_prev))
 n_miss_grader <- sum(is.na(df$Grader))
@@ -93,6 +100,6 @@ save_results(list(
   means = sapply(names(outcomes), function(v) mean_sd(v, df)$m),
   sds   = sapply(names(outcomes), function(v) mean_sd(v, df)$s),
   balance_p = balance_p, attendance_mean = att_m, attendance_p = att_p,
-  n_miss_gpa = n_miss_gpa, n_miss_grader = n_miss_grader,
+  n_miss_gpa = n_miss_gpa, n_miss_grader = n_miss_grader, missing_class_sessions = missing_tab,
   share_exam_zero = mean(df$Part3Tot == 0), gpa_cuts = attr(df, "gpa_cuts")
 ), "descriptives")

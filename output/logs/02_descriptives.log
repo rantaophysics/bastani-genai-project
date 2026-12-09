@@ -23,4 +23,10 @@ Mean sessions attended by arm:
     3.362     3.463     3.556 
 Joint test of equal attendance, p = 0.177 
 
+Classroom-sessions with no observations:
+ Class Session     arm
+   10F       2 Control
+   10O       2 Control
+   10P       2 Control
+
 Rows with missing prior GPA: 50 | missing grader: 1 

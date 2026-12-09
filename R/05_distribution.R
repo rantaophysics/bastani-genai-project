@@ -31,28 +31,39 @@ y <- d$Part3Tot
 #' Columns that are collinear in a bootstrap sample (e.g. the dummy of a teacher
 #' whose classes were not drawn) are dropped; the arm dummies come first in the
 #' pivoting order so they are always kept.
-qr_arms <- function(X, y) {
+#' Returns NULL when an arm dummy is itself collinear with the other columns
+#' (the effect is then not identified in that sample).
+qr_arms <- function(X, y, method = "fn") {
   first <- match(ARMS, colnames(X))
+  if (qr(X[, -first])$rank + length(first) > qr(X)$rank) return(NULL)
   ord   <- c(first, setdiff(seq_len(ncol(X)), first))
   q     <- qr(X[, ord])
   keep  <- ord[q$pivot[seq_len(q$rank)]]
-  stopifnot(all(first %in% keep))
   sapply(TAUS, function(tau) {
-    b <- suppressWarnings(rq.fit(X[, keep], y, tau = tau, method = "fn")$coefficients)
+    b <- suppressWarnings(rq.fit(X[, keep], y, tau = tau, method = method)$coefficients)
     b[match(ARMS, colnames(X)[keep])]
   })
 }
-qr_hat <- qr_arms(X, y); dimnames(qr_hat) <- list(ARMS, TAUS)
+## Point estimates use the exact simplex algorithm; the bootstrap uses the
+## faster interior-point algorithm.
+qr_hat <- qr_arms(X, y, method = "br"); dimnames(qr_hat) <- list(ARMS, TAUS)
 
 set.seed(SEED)
 classes_by_arm <- split(unique(d[, c("Class", "arm")])$Class, unique(d[, c("Class", "arm")])$arm)
 rows_by_class  <- split(seq_len(nrow(d)), d$Class)
 boot <- array(NA, c(2, length(TAUS), B_QR))
+n_redraw <- 0
 for (b in seq_len(B_QR)) {
-  draw <- unlist(lapply(classes_by_arm, function(cl) sample(cl, length(cl), replace = TRUE)))
-  idx  <- unlist(rows_by_class[draw], use.names = FALSE)
-  boot[, , b] <- qr_arms(X[idx, , drop = FALSE], y[idx])
+  repeat {                                   # redraw samples in which an arm effect is not identified
+    draw <- unlist(lapply(classes_by_arm, function(cl) sample(cl, length(cl), replace = TRUE)))
+    idx  <- unlist(rows_by_class[draw], use.names = FALSE)
+    est  <- qr_arms(X[idx, , drop = FALSE], y[idx])
+    if (!is.null(est)) break
+    n_redraw <- n_redraw + 1
+  }
+  boot[, , b] <- est
 }
+cat("Bootstrap samples redrawn because an arm effect was not identified:", n_redraw, "\n")
 qr_se <- apply(boot, c(1, 2), sd);                         dimnames(qr_se) <- dimnames(qr_hat)
 qr_lo <- apply(boot, c(1, 2), quantile, probs = 0.025);    dimnames(qr_lo) <- dimnames(qr_hat)
 qr_hi <- apply(boot, c(1, 2), quantile, probs = 0.975);    dimnames(qr_hi) <- dimnames(qr_hat)
@@ -106,8 +117,8 @@ for (v in names(lpm)) { cat("\nLPM:", v, " control mean", round(lpm[[v]]$ctrl_me
 
 ## ---- Tables ----------------------------------------------------------------------------------
 qrow <- function(a, label) {
-  e <- est_se(qr_hat[a, ], qr_se[a, ], qr_p[a, ])
-  o <- est_se(ols[a, "est"], ols[a, "se"], ols[a, "p"])
+  e <- est_se(qr_hat[a, ], qr_se[a, ])
+  o <- est_se(ols[a, "est"], ols[a, "se"])
   c(paste0(label, " & ", paste(e$est, collapse = " & "), " & ", o$est, " \\\\"),
     paste0(" & ", paste(e$se, collapse = " & "), " & ", o$se, " \\\\"))
 }
@@ -127,14 +138,14 @@ lines <- c(
 write_tex(lines, "tab_quantile")
 
 tcell <- function(r, a) {
-  bt <- r[[a]]$by_terc; e <- est_se(bt$est, bt$se, bt$p)
+  bt <- r[[a]]$by_terc; e <- est_se(bt$est, bt$se)
   list(est = e$est, se = e$se, eq = fmt(r[[a]]$equal_wild_p))
 }
 tc <- list(tcell(terc$practice, "GPTBase"), tcell(terc$practice, "GPTTutor"),
            tcell(terc$exam, "GPTBase"), tcell(terc$exam, "GPTTutor"))
 trow <- function(label, f) paste0(label, " & ", paste(sapply(tc, f), collapse = " & "), " \\\\")
 lcell <- function(v) {
-  t <- lpm[[v]]$tab; e <- est_se(t$est, t$se, t$p)
+  t <- lpm[[v]]$tab; e <- est_se(t$est, t$se)
   list(est = e$est, se = e$se, wp = paste0("[", fmt(t$wild_p), "]"))
 }
 lz <- lcell("exam_zero"); lh <- lcell("exam_half")

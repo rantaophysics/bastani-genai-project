@@ -210,11 +210,11 @@ fmt  <- function(x, d = 3) {                    # fixed decimals; never prints "
 }
 fmtp <- function(p) ifelse(p < 0.001, "$<$0.001", formatC(p, format = "f", digits = 3))
 fmt_n <- function(x) formatC(x, format = "d", big.mark = "{,}")
-stars <- function(p) ifelse(p < 0.01, "***", ifelse(p < 0.05, "**", ifelse(p < 0.10, "*", "")))
-est_se <- function(est, se, p = NULL, d = 3) {
-  s <- if (is.null(p)) "" else paste0("$^{", stars(p), "}$")
-  s[s == "$^{}$"] <- ""
-  list(est = paste0(gsub("-", "$-$", fmt(est, d)), s), se = paste0("(", fmt(se, d), ")"))
+## Tables report standard errors and, where computed, wild-bootstrap p-values.
+## They deliberately carry no significance stars: conventional clustered t-tests
+## over-reject in this design (see R/06_inference.R), so stars would mislead.
+est_se <- function(est, se, d = 3) {
+  list(est = gsub("-", "$-$", fmt(est, d)), se = paste0("(", fmt(se, d), ")"))
 }
 neg <- function(s) gsub("-", "$-$", s, fixed = TRUE)
 

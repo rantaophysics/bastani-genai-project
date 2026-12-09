@@ -40,6 +40,7 @@ fit_dynamics <- function(y, data, extra = "") {
     Xr  <- cbind(X[, -idx, drop = FALSE], pooled = rowSums(X[, idx]))
     asy <- cl_wald(fit, data, R)
     wb  <- wild_wald(yv, X, Xr, R, cl)
+    stopifnot(abs(wb$stat - asy["F"]) < 1e-6 * max(1, asy["F"]))   # same statistic both ways
     out[[arm]] <- list(by_session = tab[cn[idx], ], equal_F = asy["F"], equal_p = asy["p"],
                        equal_wild_p = wb$p)
   }
@@ -86,8 +87,8 @@ for (nm in names(rob)[-1]) report(rob[[nm]], paste("Exam robustness:", nm))
 ## ---- Main table --------------------------------------------------------------------------
 cell_block <- function(r, arm) {
   bs <- r[[arm]]$by_session
-  e  <- est_se(bs$est, bs$se, bs$p)
-  tr <- est_se(r[[arm]]$trend["est"], r[[arm]]$trend["se"], r[[arm]]$trend["p"])
+  e  <- est_se(bs$est, bs$se)
+  tr <- est_se(r[[arm]]$trend["est"], r[[arm]]$trend["se"])
   list(est = e$est, se = e$se,
        eq = c(fmtp(r[[arm]]$equal_p), fmtp(r[[arm]]$equal_wild_p)),
        tr = c(tr$est, tr$se, fmtp(r[[arm]]$trend["wild_p"])))

@@ -75,7 +75,10 @@ file is updated.
 - **Scripts are numbered in run order** and each begins with a header stating its
   purpose, inputs and outputs.
 - **Checks are in the code.** The fast wild-bootstrap and randomization routines
-  are compared with the corresponding `lm()` estimates on every run.
+  are compared with the corresponding `lm()` results on every run.
+- **No significance stars.** Conventional clustered tests over-reject in this
+  design (see `R/06_inference.R`), so tables report standard errors and
+  bootstrap *p*-values instead.
 
 ## Methods implemented in `R/00_setup.R` and `R/06_inference.R`
 
@@ -85,8 +88,9 @@ file is updated.
   weights (Cameron, Gelbach and Miller 2008) for one or several linear
   restrictions. Bootstrap statistics are computed from G × G summaries, so 9,999
   replications take seconds.
-- `ri_test()`: randomization inference that re-draws the classroom assignment
-  within grade and uses the cluster-robust *t* statistic.
+- `ri_test()`: randomization inference for one arm. It re-draws, within grade,
+  which of the classrooms in that arm or in the control arm are treated and uses
+  the cluster-robust *t* statistic.
 - `jackknife()`: leave-one-classroom-out (CR3) and leave-one-teacher-out
   estimates.
 

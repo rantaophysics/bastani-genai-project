@@ -1,12 +1,15 @@
 ## =============================================================================
 ## 06_inference.R -- Extension 3: how strong is the evidence with 44 classrooms?
 ##
-## (a) Where does identification come from? With teacher fixed effects, a class
-##     whose teacher taught only one experimental class contributes nothing to
-##     the treatment coefficients. Count the classes that do contribute.
+## (a) Where does identification come from? With teacher fixed effects, the
+##     level of scores in a class whose teacher taught no other class in the
+##     sample is absorbed by the teacher dummy, so that class contributes
+##     (essentially) nothing to the treatment coefficients. Count the classes
+##     that do contribute.
 ## (b) Re-test the four baseline coefficients with methods designed for few
 ##     clusters: CR1 with t(G-1), the cluster jackknife (CR3), the wild cluster
-##     bootstrap, and randomization inference.
+##     bootstrap, and randomization inference. Also record how often the
+##     conventional test rejects in placebo re-assignments.
 ## (c) Leave-one-classroom-out and leave-one-teacher-out estimates.
 ## (d) The "crutch gap": practice minus exam score, the within-student contrast
 ##     identified by student-by-session fixed effects in a stacked regression.
@@ -42,55 +45,78 @@ cat("Teachers:", nlevels(droplevels(cls$teacher)), "| with >= 2 arms:",
 ## Teachers that compare GPT Base with Control directly
 both <- tapply(as.character(cls$arm), cls$teacher, function(a) all(c("Control", "GPT Base") %in% a))
 cat("Teachers with both a Control and a GPT Base class:", sum(both, na.rm = TRUE), "\n")
+## The same comparison within teacher AND grade (grades study different material)
+cell      <- paste(cls$teacher, cls$grade)
+cell_arms <- tapply(as.character(cls$arm), cell, function(a) paste(sort(unique(a)), collapse = " + "))
+cat("Teacher-by-grade cells by the arms they contain:\n"); print(table(cell_arms))
+n_cell_both <- sum(grepl("Control", cell_arms) & grepl("GPT Base", cell_arms))
+cat("Teacher-by-grade cells with both a Control and a GPT Base class:", n_cell_both, "\n")
+cls$cell_identifying <- cell %in% names(cell_arms)[grepl("\\+", cell_arms)]
+ident <- rbind(ident,
+  "Same teacher \\emph{and grade} has classes in $\\geq 2$ arms" = tapply(cls$cell_identifying, cls$arm, sum))
+print(ident)
 
 ## ---- (b) Baseline coefficients under different inference procedures ------------------------
 
-#' Randomization inference by re-drawing the classroom assignment.
+#' Randomization inference for one treatment arm.
 #'
-#' Arm labels are permuted across the classrooms in `data`, holding the number
-#' of classrooms per arm fixed within each grade. For every draw the regression
-#' of `yname` on the arm dummies and `controls` is re-estimated and the
-#' cluster-robust t statistic of each arm dummy is recorded; the p-value is the
-#' share of draws with |t| at least as large as observed. Under the sharp null
-#' that no classroom's outcomes depend on its assignment this test is exact for
-#' the permutation scheme used, whatever the number of clusters.
+#' Tests the sharp null hypothesis that the `target` arm has no effect on any
+#' student, relative to control. Labels are permuted only among the classrooms
+#' assigned to the target arm or to control, holding the number of target
+#' classrooms fixed within each grade; classrooms of the other arm keep their
+#' assignment and their indicator stays in the regression as a control. For
+#' every draw the regression of `yname` on the target dummy and `controls` is
+#' re-estimated and the cluster-robust t statistic is recorded; the p-value is
+#' the share of draws with |t| at least as large as observed.
 #'
 #' Controls do not change across draws, so they are partialled out once
-#' (Frisch-Waugh-Lovell) and each draw only involves the arm dummies.
-ri_test <- function(data, yname, controls = CONTROLS, B = B_RI, seed = SEED) {
-  s    <- droplevels(data)
-  arms <- setdiff(levels(s$arm), "Control")          # treatment arms present
-  C    <- model.matrix(as.formula(paste("~", controls)), data = s)
+#' (Frisch-Waugh-Lovell) and each draw only involves the target dummy. Draws in
+#' which the target dummy is collinear with the controls are redrawn.
+#'
+#' @return list(est, t, p, reject_conv = share of draws in which the
+#'   conventional t(G-1) test rejects at 5%, crit95 = 95th percentile of |t|).
+ri_test <- function(data, yname, controls = CONTROLS, target = "GPT Base",
+                    B = B_RI, seed = SEED) {
+  s     <- droplevels(data)
+  other <- setdiff(levels(s$arm), c("Control", target))
+  rhs   <- controls
+  if (length(other)) { s$other_arm <- as.numeric(s$arm %in% other); rhs <- paste("other_arm +", rhs) }
+  C    <- model.matrix(as.formula(paste("~", rhs)), data = s)
   qC   <- qr(C)
-  n    <- nrow(s); k <- qC$rank + length(arms)
+  n    <- nrow(s); k <- qC$rank + 1
   cl   <- as.integer(factor(s$Class)); Gs <- max(cl)
   cfac <- (Gs / (Gs - 1)) * ((n - 1) / (n - k))
   ytil <- qr.resid(qC, s[[yname]])
   ctab <- unique(data.frame(cl = cl, grade = s$grade, arm = as.character(s$arm)))
   ctab <- ctab[order(ctab$cl), ]
+  movable <- ctab$arm %in% c("Control", target)
 
-  tstats <- function(arm_by_class) {
-    D  <- sapply(arms, function(a) as.numeric(arm_by_class[cl] == a))
-    Dt <- qr.resid(qC, D)
-    DtD_inv <- solve(crossprod(Dt))
-    beta <- DtD_inv %*% crossprod(Dt, ytil)
-    e    <- as.numeric(ytil - Dt %*% beta)
-    sc   <- rowsum(Dt * e, cl)                         # Gs x (number of arms)
-    V    <- cfac * DtD_inv %*% crossprod(sc) %*% DtD_inv
-    c(beta = as.numeric(beta), t = as.numeric(beta) / sqrt(diag(V)))
+  tstat <- function(treated) {                # treated: 0/1 by classroom
+    Dt  <- qr.resid(qC, treated[cl])
+    den <- sum(Dt^2)
+    if (den < 1e-8 * n) return(c(NA, NA))     # dummy collinear with the controls
+    beta <- sum(Dt * ytil) / den
+    sc   <- rowsum(Dt * (ytil - Dt * beta), cl)
+    c(beta, beta / (sqrt(cfac * sum(sc^2)) / den))
   }
-  obs <- tstats(ctab$arm)
+  d0  <- as.numeric(ctab$arm == target)
+  obs <- tstat(d0)
   set.seed(seed)
-  sim <- replicate(B, {
-    a <- ctab$arm
-    for (g in unique(ctab$grade)) { i <- which(ctab$grade == g); a[i] <- a[i][sample.int(length(i))] }
-    tstats(a)
-  })
-  na <- length(arms); it <- na + seq_len(na)
-  p  <- (1 + rowSums(abs(sim[it, , drop = FALSE]) >= abs(obs[it]))) / (B + 1)
-  est <- obs[seq_len(na)]
-  names(p) <- names(est) <- c("GPT Base" = "GPTBase", "GPT Tutor" = "GPTTutor")[arms]
-  list(est = est, p = p, G = Gs, N = n)
+  sim <- numeric(B)
+  for (b in seq_len(B)) {
+    repeat {
+      x <- d0
+      for (g in unique(ctab$grade[movable])) {
+        i <- which(movable & ctab$grade == g); x[i] <- x[i][sample.int(length(i))]
+      }
+      tb <- tstat(x)[2]
+      if (!is.na(tb)) break
+    }
+    sim[b] <- tb
+  }
+  list(est = obs[1], t = obs[2], p = (1 + sum(abs(sim) >= abs(obs[2]))) / (B + 1),
+       reject_conv = mean(abs(sim) > qt(0.975, Gs - 1)), crit95 = unname(quantile(abs(sim), 0.95)),
+       G = Gs, N = n)
 }
 
 #' Cluster jackknife (CR3): re-estimate dropping one classroom at a time.
@@ -108,10 +134,10 @@ for (y in names(OUTS)) {
   se1 <- sqrt(diag(vcovCL(fit, cluster = d$Class)))[ARMS]
   loo[[y]] <- jackknife(y)                                    # G x 2
   lot[[y]] <- jackknife(y, "teacher")
-  se3 <- sqrt((G - 1) / G * colSums(sweep(loo[[y]], 2, colMeans(loo[[y]]))^2))
-  ri  <- ri_test(d, y)
-  stopifnot(max(abs(ri$est[ARMS] - b)) < 1e-8)               # FWL reproduces the lm estimates
+  se3 <- sqrt((G - 1) / G * colSums(sweep(loo[[y]], 2, b)^2))   # centred on the full-sample estimate
   for (a in ARMS) {
+    ri <- ri_test(d, y, target = ifelse(a == "GPTBase", "GPT Base", "GPT Tutor"))
+    stopifnot(abs(ri$est - b[a]) < 1e-8)                      # FWL reproduces the lm estimate
     inference[[paste(y, a)]] <- c(
       est      = unname(b[a]),
       se_cr1   = unname(se1[a]),
@@ -121,13 +147,16 @@ for (y in names(OUTS)) {
       p_cr3    = unname(2 * pt(-abs(b[a] / se3[a]), df = G - 1)),
       p_wild   = (wb <- wild_coef(fit, d, a))$p,
       t_crit_wild = sqrt(wb$crit95),       # bootstrap 5% critical value for |t|
-      p_ri     = unname(ri$p[a])
+      p_ri     = ri$p,
+      t_crit_ri   = ri$crit95,              # randomization 5% critical value for |t|
+      placebo_rej = ri$reject_conv          # how often the conventional 5% test rejects under the null
     )
   }
 }
 inf_tab <- do.call(rbind, inference)
 cat("\nBaseline coefficients under alternative inference procedures:\n"); print(round(inf_tab, 4))
 cat("Conventional 5% critical value for |t|, t(G-1):", round(qt(0.975, G - 1), 3), "\n")
+cat("placebo_rej = share of placebo re-assignments in which the conventional 5% test rejects\n")
 
 cat("\nLeave-one-classroom-out range of the estimates:\n")
 loo_range <- lapply(loo, function(m) apply(m, 2, range)); print(lapply(loo_range, round, 4))
@@ -146,6 +175,7 @@ sens_specs <- list(
   "Baseline (paper's specification)"          = list(data = d,    controls = CONTROLS),
   "No teacher fixed effects"                  = list(data = d,    controls = no_teacher),
   "Grade $\\times$ session fixed effects"     = list(data = d,    controls = paste(CONTROLS, "+ Year:Session")),
+  "Teacher $\\times$ grade fixed effects"     = list(data = d,    controls = "gpa_prev + teacher:Year + Session + Grader"),
   "GPT Base and control classes only"         = list(data = pair, controls = CONTROLS),
   "\\quad without teacher fixed effects"      = list(data = pair, controls = no_teacher)
 )
@@ -153,10 +183,10 @@ sens <- lapply(sens_specs, function(s) {
   trt <- if (any(s$data$arm == "GPT Tutor")) "GPTBase + GPTTutor" else "GPTBase"
   fit <- lm(as.formula(paste("Part3Tot ~", trt, "+", s$controls)), data = s$data)
   tab <- cl_table(fit, s$data, keep = "GPTBase")
-  ri  <- ri_test(s$data, "Part3Tot", s$controls)
-  stopifnot(abs(ri$est["GPTBase"] - tab$est) < 1e-8)
+  ri  <- ri_test(s$data, "Part3Tot", s$controls, target = "GPT Base")
+  stopifnot(abs(ri$est - tab$est) < 1e-8)
   c(est = tab$est, se = tab$se, p_tG = tab$p, p_wild = wild_coef(fit, s$data, "GPTBase")$p,
-    p_ri = unname(ri$p["GPTBase"]), N = nobs(fit), G = attr(tab, "G"))
+    p_ri = ri$p, N = nobs(fit), G = attr(tab, "G"))
 })
 sens_tab <- do.call(rbind, sens)
 cat("\nSensitivity of the GPT Base exam effect:\n"); print(round(sens_tab, 4))
@@ -242,7 +272,7 @@ lines <- c(
 write_tex(lines, "tab_sensitivity")
 
 gcell <- function(nm) {
-  t <- gap[[nm]]$tab; e <- est_se(t$est, t$se, t$p)
+  t <- gap[[nm]]$tab; e <- est_se(t$est, t$se)
   list(est = e$est, se = e$se, wp = paste0("[", fmtp(t$wild_p), "]"), N = fmt_n(gap[[nm]]$N),
        dp = fmtp(gap[[nm]]$diff_p), dwp = paste0("[", fmtp(gap[[nm]]$diff_wild_p), "]"))
 }
@@ -290,6 +320,6 @@ for (i in 1:2) {
 text(full[1], 2.32, "full sample", pos = 3, offset = 0.2, cex = 0.75, col = COL["ink"], xpd = NA)
 invisible(dev.off())
 
-save_results(list(ident = ident, classes = cls, inf_tab = inf_tab, loo = loo, lot = lot,
+save_results(list(ident = ident, classes = cls, n_cell_both = n_cell_both, inf_tab = inf_tab, loo = loo, lot = lot,
                   loo_range = loo_range, lot_range = lot_range, sens_tab = sens_tab, gap = gap, gap_ctrl = gap_ctrl,
                   G = G), "inference")

@@ -71,8 +71,8 @@ cat("\nBaseline estimates match the published Table 1 to three decimals.\n")
 panel <- function(y, title, ctrl) {
   cells <- lapply(specs_names <- names(specs), function(s) {
     r <- res[[y]][[s]]
-    b <- est_se(r$tab["GPTBase", "est"], r$tab["GPTBase", "se"], r$tab["GPTBase", "p"])
-    t <- est_se(r$tab["GPTTutor", "est"], r$tab["GPTTutor", "se"], r$tab["GPTTutor", "p"])
+    b <- est_se(r$tab["GPTBase", "est"], r$tab["GPTBase", "se"])
+    t <- est_se(r$tab["GPTTutor", "est"], r$tab["GPTTutor", "se"])
     c(b$est, b$se, paste0("[", fmtp(r$wild_p["GPTBase"]), "]"),
       t$est, t$se, paste0("[", fmtp(r$wild_p["GPTTutor"]), "]"),
       fmt_n(r$N), r$G)
