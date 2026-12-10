@@ -1,14 +1,22 @@
 ## =============================================================================
-## 03_replication.R -- replicate Table 1 of Bastani et al. (2025) and check how
-##                     the estimates respond to the specification
+## 03_replication.R -- replicate Table 1 of Bastani et al. (2025) and record how
+##                     all four coefficients respond to the specification
 ##
 ## Baseline (the paper's Eq. 1):
 ##   y_ics = b1 GPTBase_c + b2 GPTTutor_c + g gpa_i
 ##           + teacher FE + session FE + grader FE + grade FE + e_ics
 ## with standard errors clustered by classroom.
 ##
+## The script stops if the baseline estimates do not match the published ones.
+## It writes no table: the baseline estimates are tabulated, with every
+## inference procedure, by 06_inference.R (report Table 3), and the
+## specification checks for the GPT Base exam effect are in report Table 4.
+## The log of this script is the source of the sentences in the report about
+## the practice effects and the GPT Tutor exam effect across specifications and
+## about the non-compliant classroom-sessions.
+##
 ## Input : data/final_data.csv
-## Output: output/tables/tab_replication.tex
+## Output: output/logs/03_replication.log (console output, via run_all.R)
 ##         output/logs/replication.rds
 ## =============================================================================
 
@@ -67,32 +75,31 @@ for (y in names(PUBLISHED)) {
 }
 cat("\nBaseline estimates match the published Table 1 to three decimals.\n")
 
-## ---- LaTeX table ------------------------------------------------------------------
-panel <- function(y, title, ctrl) {
-  cells <- lapply(specs_names <- names(specs), function(s) {
-    r <- res[[y]][[s]]
-    b <- est_se(r$tab["GPTBase", "est"], r$tab["GPTBase", "se"])
-    t <- est_se(r$tab["GPTTutor", "est"], r$tab["GPTTutor", "se"])
-    c(b$est, b$se, paste0("[", fmtp(r$wild_p["GPTBase"]), "]"),
-      t$est, t$se, paste0("[", fmtp(r$wild_p["GPTTutor"]), "]"),
-      fmt_n(r$N), r$G)
-  })
-  m <- do.call(cbind, cells)
-  labs <- c("GPT Base", "", "", "GPT Tutor", "", "", "Observations", "Classrooms")
-  c(sprintf("\\multicolumn{6}{l}{\\emph{%s} (control mean %s)} \\\\", title, fmt(ctrl)),
-    paste0(labs, " & ", apply(m, 1, paste, collapse = " & "), " \\\\"))
-}
-lines <- c(
-  "\\begin{tabular}{lccccc}",
-  "\\toprule",
-  " & (1) & (2) & (3) & (4) & (5) \\\\",
-  paste0(" & ", paste(sapply(specs, `[[`, "label"), collapse = " & "), " \\\\"),
-  "\\midrule",
-  panel("Part2Tot", "Panel A: practice score, Part 2", ctrl_mean["Part2Tot"]),
-  "\\addlinespace",
-  panel("Part3Tot", "Panel B: exam score, Part 3", ctrl_mean["Part3Tot"]),
-  "\\bottomrule",
-  "\\end{tabular}"
-)
-write_tex(lines, "tab_replication")
-save_results(list(res = res, ctrl_mean = ctrl_mean, pct = pct, G = G), "replication")
+## ---- Range of each coefficient across the five specifications -------------------------
+rng <- sapply(c(Part2Tot = "Part2Tot", Part3Tot = "Part3Tot"), function(y)
+  sapply(c(GPTBase = "GPTBase", GPTTutor = "GPTTutor"), function(a) {
+    e <- sapply(res[[y]], function(r) r$tab[a, "est"])
+    sprintf("%.3f to %.3f", min(e), max(e))
+  }))
+cat("\nRange of the point estimates across the specifications above:\n"); print(rng)
+
+## ---- Why excluding the non-compliant classroom-sessions cannot matter ---------------
+## A teacher dummy absorbs the score level of a classroom whose teacher has no
+## other classroom in the sample. Dropping some sessions of such a classroom
+## can then change the pooled arm coefficients only through the other
+## coefficients (GPA slope, session and grader effects).
+cls <- unique(df[, c("Class", "teacher", "arm")])
+nc  <- NONCOMPLIERS[NONCOMPLIERS$Class %in% cls$Class, ]
+nc$arm <- as.character(cls$arm[match(nc$Class, cls$Class)])
+nc$classrooms_of_teacher <- as.numeric(table(cls$teacher)[as.character(cls$teacher[match(nc$Class, cls$Class)])])
+cat("\nNon-compliant classroom-sessions in the main sample:\n"); print(nc, row.names = FALSE)
+cat("All of them in classrooms whose teacher has no other classroom in the main sample:",
+    all(nc$classrooms_of_teacher == 1), "\n")
+shift <- sapply(c("Part2Tot", "Part3Tot"), function(y)
+  res[[y]]$compliers$tab[c("GPTBase", "GPTTutor"), "est"] - res[[y]]$baseline$tab[c("GPTBase", "GPTTutor"), "est"])
+rownames(shift) <- c("GPTBase", "GPTTutor")
+cat("Change in the estimates when they are dropped (max. absolute change",
+    formatC(max(abs(shift)), format = "f", digits = 4), "):\n"); print(round(shift, 4))
+
+save_results(list(res = res, ctrl_mean = ctrl_mean, pct = pct, G = G, range = rng,
+                  noncompliers = nc, noncomplier_shift = shift), "replication")

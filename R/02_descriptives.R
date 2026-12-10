@@ -2,7 +2,7 @@
 ## 02_descriptives.R -- sample sizes, descriptive statistics, balance, attendance
 ##
 ## Input : data/final_data.csv
-## Output: output/tables/tab_descriptives.tex
+## Output: output/tables/tab_descriptives.tex   (report Table 1)
 ##         output/logs/descriptives.rds
 ## =============================================================================
 
@@ -30,11 +30,17 @@ outcomes <- c(Part2Tot = "Practice score (Part 2)", Part3Tot = "Exam score (Part
 
 ## ---- Balance on pre-treatment covariates (student level) ------------------------
 ## p-value: joint F test that the two arm dummies are zero, clustered by classroom.
-covs <- c(gpa_prev = "Prior GPA", female = "Female",
+## The two ordinal survey items are labelled with the range of codes observed in
+## the data, so the table shows their scale.
+code_range <- function(v) paste0(min(stu[[v]], na.rm = TRUE), "--", max(stu[[v]], na.rm = TRUE))
+stopifnot(all(stu$education_parent %% 1 == 0, na.rm = TRUE), all(stu$chatgpt_use %% 1 == 0, na.rm = TRUE))
+covs <- c(gpa_prev = "Prior GPA (normalized)", female = "Female",
           private_tutorship = "Private tutoring",
           n_weekday_study_hours = "Weekday study hours",
-          education_parent = "Parental education (index)",
-          chatgpt_use = "Prior ChatGPT use")
+          education_parent = paste0("Parental education (index, ", code_range("education_parent"), ")"),
+          chatgpt_use = paste0("Prior ChatGPT use (scale, ", code_range("chatgpt_use"), ")"))
+cat("\nCodes of the ordinal survey items (students in the main sample):\n")
+cat("  education_parent:", code_range("education_parent"), "| chatgpt_use:", code_range("chatgpt_use"), "\n")
 balance_p <- sapply(names(covs), function(v) {
   d  <- stu[!is.na(stu[[v]]), ]
   f1 <- lm(as.formula(paste(v, "~ arm")), data = d)
@@ -43,6 +49,10 @@ balance_p <- sapply(names(covs), function(v) {
 })
 names(balance_p) <- names(covs)
 cat("\nBalance p-values (clustered joint test):\n"); print(round(balance_p, 3))
+cat("Raw outcome means by arm:\n")
+print(round(sapply(names(outcomes), function(v) mean_sd(v, df)$m), 3))
+cat("Share of exam scores equal to zero:", round(mean(df$Part3Tot == 0), 3), "\n")
+cat("Teachers in the main sample:", length(unique(df$teacher)), "\n")
 
 ## ---- Attendance: sessions attended per student, by arm --------------------------
 stu$n_sessions <- as.numeric(table(df$student)[as.character(stu$student)])
@@ -63,6 +73,10 @@ cat("\nClassroom-sessions with no observations:\n"); print(missing_tab, row.name
 n_miss_gpa    <- sum(is.na(df$gpa_prev))
 n_miss_grader <- sum(is.na(df$Grader))
 cat("\nRows with missing prior GPA:", n_miss_gpa, "| missing grader:", n_miss_grader, "\n")
+cat("Rows with all baseline controls observed:",
+    sum(complete.cases(df[, c("gpa_prev", "Grader")])), "\n")
+cat("Honors classrooms excluded from the main sample:",
+    length(unique(load_sample(TRUE)$Class)) - length(unique(df$Class)), "\n")
 
 ## ---- LaTeX table -----------------------------------------------------------------
 row_ms <- function(label, v, data, p = NULL) {

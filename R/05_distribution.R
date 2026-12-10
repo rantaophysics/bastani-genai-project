@@ -1,5 +1,5 @@
 ## =============================================================================
-## 05_distribution.R -- Extension 2: who is affected?
+## 05_distribution.R -- who is affected?
 ##
 ## (a) Quantile regressions of the exam score on the arm dummies and the
 ##     baseline controls, tau = 0.1, ..., 0.9. Standard errors and confidence
@@ -9,11 +9,13 @@
 ##     that the three tercile effects are equal.
 ## (c) Linear probability models for two points of the exam-score distribution
 ##     (a zero score; a score of at least one half), which are informative where
-##     the floor at zero makes low quantiles uninformative.
+##     the floor at zero makes low quantiles uninformative. These are reported
+##     in the text of the report from the log.
 ##
 ## Input : data/final_data.csv
-## Output: output/tables/tab_quantile.tex, output/tables/tab_terciles.tex
-##         output/figures/fig_quantile.pdf
+## Output: output/tables/tab_terciles.tex    (report Table 5)
+##         output/tables/tab_quantile.tex    (report Table A2)
+##         output/figures/fig_quantile.pdf   (report Figure 3)
 ##         output/logs/distribution.rds
 ## =============================================================================
 
@@ -74,6 +76,8 @@ cat("Quantile regression, exam score (cluster bootstrap, B =", B_QR, ")\n")
 for (a in ARMS) {
   cat("\n", a, "\n"); print(round(rbind(est = qr_hat[a, ], se = qr_se[a, ], lo = qr_lo[a, ], hi = qr_hi[a, ]), 4))
 }
+cat("\nLargest |estimate / bootstrap SE| over the nine quantiles:\n")
+print(round(apply(abs(qr_hat / qr_se), 1, max), 2))
 cat("\nUnconditional exam-score quantiles in the control group:\n")
 ctrl_q <- quantile(d$Part3Tot[d$arm == "Control"], TAUS); print(round(ctrl_q, 3))
 
@@ -139,45 +143,32 @@ write_tex(lines, "tab_quantile")
 
 tcell <- function(r, a) {
   bt <- r[[a]]$by_terc; e <- est_se(bt$est, bt$se)
-  list(est = e$est, se = e$se, eq = fmt(r[[a]]$equal_wild_p))
+  list(est = e$est, se = e$se, eq = fmtp(r[[a]]$equal_wild_p))
 }
 tc <- list(tcell(terc$practice, "GPTBase"), tcell(terc$practice, "GPTTutor"),
            tcell(terc$exam, "GPTBase"), tcell(terc$exam, "GPTTutor"))
 trow <- function(label, f) paste0(label, " & ", paste(sapply(tc, f), collapse = " & "), " \\\\")
-lcell <- function(v) {
-  t <- lpm[[v]]$tab; e <- est_se(t$est, t$se)
-  list(est = e$est, se = e$se, wp = paste0("[", fmt(t$wild_p), "]"))
-}
-lz <- lcell("exam_zero"); lh <- lcell("exam_half")
+## The linear probability models of part (c) are reported in the text of the
+## report from the log above; the table shows the tercile effects.
 lines <- c(
   "\\begin{tabular}{lcccc}",
   "\\toprule",
-  "\\multicolumn{5}{l}{\\emph{Panel A: effects by tercile of prior GPA}} \\\\",
   " & \\multicolumn{2}{c}{Practice score (Part 2)} & \\multicolumn{2}{c}{Exam score (Part 3)} \\\\",
   "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
   " & GPT Base & GPT Tutor & GPT Base & GPT Tutor \\\\",
   "\\midrule",
   unlist(lapply(1:3, function(i) c(trow(paste(c("Low", "Middle", "High")[i], "GPA"), function(c) c$est[i]),
                                    trow("", function(c) c$se[i])))),
-  trow("Equal effects, wild $p$", function(c) c$eq),
-  "\\midrule",
-  "\\multicolumn{5}{l}{\\emph{Panel B: points of the exam-score distribution (linear probability models)}} \\\\",
-  " & \\multicolumn{2}{c}{Pr(exam score $= 0$)} & \\multicolumn{2}{c}{Pr(exam score $\\geq 0.5$)} \\\\",
-  "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
-  " & GPT Base & GPT Tutor & GPT Base & GPT Tutor \\\\",
-  "\\midrule",
-  paste0("Effect & ", paste(c(lz$est, lh$est), collapse = " & "), " \\\\"),
-  paste0(" & ", paste(c(lz$se, lh$se), collapse = " & "), " \\\\"),
-  paste0("Wild bootstrap $p$ & ", paste(c(lz$wp, lh$wp), collapse = " & "), " \\\\"),
-  sprintf("Control mean & \\multicolumn{2}{c}{%s} & \\multicolumn{2}{c}{%s} \\\\",
-          fmt(lpm$exam_zero$ctrl_mean), fmt(lpm$exam_half$ctrl_mean)),
+  "\\addlinespace",
+  trow("Equal effects, wild bootstrap $p$", function(c) c$eq),
   "\\bottomrule",
   "\\end{tabular}"
 )
+stopifnot(terc$practice$N == terc$exam$N)        # stated once, in the table notes of the report
 write_tex(lines, "tab_terciles")
 
 ## ---- Figure: quantile effects ---------------------------------------------------------------------
-pdf(file.path(FIG_DIR, "fig_quantile.pdf"), width = 7.2, height = 3.4)
+pdf(file.path(FIG_DIR, "fig_quantile.pdf"), width = 7.2, height = 2.75)
 par(mfrow = c(1, 2), mar = c(3.6, 3.8, 2.2, 0.8), mgp = c(2.3, 0.6, 0), tcl = -0.25,
     cex.axis = 0.85, cex.lab = 0.9, family = "sans")
 ylim <- range(c(qr_lo, qr_hi, 0)) + c(-0.01, 0.01)

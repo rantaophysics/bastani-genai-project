@@ -1,5 +1,5 @@
 ## =============================================================================
-## 04_dynamics.R -- Extension 1: do the treatment effects change across sessions?
+## 04_dynamics.R -- do the treatment effects change across sessions?
 ##
 ## Model: the baseline specification with each arm dummy interacted with the
 ## four session indicators,
@@ -9,8 +9,8 @@
 ## statistic with both the F(q, G-1) reference and the wild cluster bootstrap.
 ##
 ## Input : data/final_data.csv
-## Output: output/tables/tab_dynamics.tex, output/tables/tab_dynamics_robust.tex
-##         output/figures/fig_dynamics.pdf
+## Output: output/tables/tab_sessions.tex    (report Table A1)
+##         output/figures/fig_dynamics.pdf   (report Figure 2)
 ##         output/logs/dynamics.rds
 ## =============================================================================
 
@@ -84,74 +84,49 @@ report <- function(r, title) {
 report(res$exam, "Exam (Part 3)"); report(res$practice, "Practice (Part 2)")
 for (nm in names(rob)[-1]) report(rob[[nm]], paste("Exam robustness:", nm))
 
-## ---- Main table --------------------------------------------------------------------------
-cell_block <- function(r, arm) {
-  bs <- r[[arm]]$by_session
-  e  <- est_se(bs$est, bs$se)
-  tr <- est_se(r[[arm]]$trend["est"], r[[arm]]$trend["se"])
-  list(est = e$est, se = e$se,
-       eq = c(fmtp(r[[arm]]$equal_p), fmtp(r[[arm]]$equal_wild_p)),
-       tr = c(tr$est, tr$se, fmtp(r[[arm]]$trend["wild_p"])))
-}
-cols <- list(cell_block(res$practice, "GPTBase"), cell_block(res$practice, "GPTTutor"),
-             cell_block(res$exam, "GPTBase"),     cell_block(res$exam, "GPTTutor"))
-row <- function(label, f) paste0(label, " & ", paste(sapply(cols, f), collapse = " & "), " \\\\")
-lines <- c(
-  "\\begin{tabular}{lcccc}",
-  "\\toprule",
-  " & \\multicolumn{2}{c}{Practice score (Part 2)} & \\multicolumn{2}{c}{Exam score (Part 3)} \\\\",
-  "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
-  " & GPT Base & GPT Tutor & GPT Base & GPT Tutor \\\\",
-  "\\midrule",
-  unlist(lapply(1:4, function(s) c(row(paste("Session", s), function(c) c$est[s]),
-                                   row("", function(c) c$se[s])))),
-  "\\addlinespace",
-  "\\multicolumn{5}{l}{\\emph{$H_0$: equal effects in all four sessions}} \\\\",
-  row("$p$-value, $F(3, G-1)$", function(c) c$eq[1]),
-  row("$p$-value, wild cluster bootstrap", function(c) c$eq[2]),
-  "\\addlinespace",
-  "\\multicolumn{5}{l}{\\emph{Linear trend: change in effect per session}} \\\\",
-  row("Slope", function(c) c$tr[1]),
-  row("", function(c) c$tr[2]),
-  row("$p$-value, wild cluster bootstrap", function(c) c$tr[3]),
-  "\\midrule",
-  sprintf("Observations & \\multicolumn{2}{c}{%s} & \\multicolumn{2}{c}{%s} \\\\",
-          fmt_n(res$practice$N), fmt_n(res$exam$N)),
-  "\\bottomrule",
-  "\\end{tabular}"
-)
-write_tex(lines, "tab_dynamics")
-
-## ---- Robustness table (exam score, GPT Base and GPT Tutor) ----------------------------------
-rrow <- function(nm) {
-  r <- rob[[nm]]
-  b <- r$GPTBase$by_session; t <- r$GPTTutor$by_session
-  c(paste0(nm, " & GPT Base & ", paste(neg(fmt(b$est)), collapse = " & "), " & ",
-           fmt(r$GPTBase$equal_wild_p), " & ", fmt_n(r$N), " \\\\"),
-    paste0(" & & ", paste0("(", fmt(b$se), ")", collapse = " & "), " & & \\\\"),
-    paste0(" & GPT Tutor & ", paste(neg(fmt(t$est)), collapse = " & "), " & ",
-           fmt(r$GPTTutor$equal_wild_p), " & \\\\"),
-    paste0(" & & ", paste0("(", fmt(t$se), ")", collapse = " & "), " & & \\\\"))
+## ---- Table: session-specific effects, baseline and robustness -------------------------------
+## One block per outcome/specification, two arms per block. All p-values in the
+## table are wild cluster bootstrap p-values.
+blocks <- c(list("Practice: baseline" = res$practice, "Exam: baseline" = res$exam),
+            setNames(rob[-1], c("Exam: grade $\\times$ session FE", "Exam: attended all four",
+                                "Exam: excl. non-compliers")))
+stopifnot(length(blocks) == 5, identical(names(rob)[-1],
+          c("Grade $\\times$ session FE", "Attended all four sessions", "Excl. non-compliers")))
+brow <- function(nm) {
+  r <- blocks[[nm]]
+  one <- function(arm, label, first) {
+    b <- r[[arm]]$by_session; tr <- r[[arm]]$trend
+    c(paste0(if (first) nm else "", " & ", label, " & ", paste(neg(fmt(b$est)), collapse = " & "), " & ",
+             fmtp(r[[arm]]$equal_wild_p), " & ", neg(fmt(tr["est"])), " & ", fmtp(tr["wild_p"]), " \\\\"),
+      paste0(if (first) paste0("\\quad $N=", fmt_n(r$N), "$") else "", " & & ",
+             paste0("(", fmt(b$se), ")", collapse = " & "), " & & (", fmt(tr["se"]), ") & \\\\"))
+  }
+  c(one("GPTBase", "GPT Base", TRUE), one("GPTTutor", "GPT Tutor", FALSE))
 }
 lines <- c(
-  "\\begin{tabular}{llcccccc}",
+  "\\begin{tabular}{llccccccc}",
   "\\toprule",
-  " & & \\multicolumn{4}{c}{Effect on exam score in session} & Equality & \\\\",
-  "\\cmidrule(lr){3-6}",
-  "Sample / specification & Arm & 1 & 2 & 3 & 4 & wild $p$ & Obs. \\\\",
+  " & & \\multicolumn{4}{c}{Effect in session} & Equal & \\multicolumn{2}{c}{Trend per session} \\\\",
+  "\\cmidrule(lr){3-6}\\cmidrule(lr){8-9}",
+  "Outcome: specification & Arm & 1 & 2 & 3 & 4 & effects, $p$ & Slope & $p$ \\\\",
   "\\midrule",
-  unlist(lapply(names(rob), function(nm) c(rrow(nm), "\\addlinespace"))),
+  unlist(lapply(names(blocks), function(nm) c(brow(nm), "\\addlinespace"))),
   "\\bottomrule",
   "\\end{tabular}"
 )
 lines <- lines[-(length(lines) - 2)]            # drop the last \addlinespace
-write_tex(lines, "tab_dynamics_robust")
+write_tex(lines, "tab_sessions")
 
 ## ---- Figure: session-specific effects with 95% confidence intervals --------------------------
-pdf(file.path(FIG_DIR, "fig_dynamics.pdf"), width = 7.2, height = 3.4)
+## Both panels use the same vertical scale, so the size of the practice effects
+## can be compared directly with the size of the exam effects.
+ylim <- c(-0.2, 0.6)
+stopifnot(all(sapply(res, function(r) sapply(c("GPTBase", "GPTTutor"), function(a)
+  min(r[[a]]$by_session$lo) > ylim[1] && max(r[[a]]$by_session$hi) < ylim[2]))))
+pdf(file.path(FIG_DIR, "fig_dynamics.pdf"), width = 7.2, height = 2.75)
 par(mfrow = c(1, 2), mar = c(3.6, 3.8, 2.2, 0.8), mgp = c(2.3, 0.6, 0), tcl = -0.25,
     cex.axis = 0.85, cex.lab = 0.9, family = "sans")
-panel <- function(r, title, ylim, legend_pos = NULL) {
+panel <- function(r, title) {
   plot(NA, xlim = c(0.6, 4.4), ylim = ylim, xaxt = "n", yaxt = "n", bty = "n",
        xlab = "Session", ylab = "Effect relative to control")
   abline(h = pretty(ylim), col = COL["grid"], lwd = 0.8)
@@ -166,12 +141,11 @@ panel <- function(r, title, ylim, legend_pos = NULL) {
     points(x, b$est, pch = PCH[key[arm]], col = COL[key[arm]], cex = 1.15)
   }
   title(main = title, adj = 0, cex.main = 0.95, font.main = 1, col.main = COL["ink"])
-  if (!is.null(legend_pos))
-    legend(legend_pos, legend = c("GPT Base", "GPT Tutor"), pch = PCH, lwd = 1.6,
-           col = COL[c("base", "tutor")], bty = "n", cex = 0.85, text.col = COL["ink"])
+  legend("topleft", legend = c("GPT Base", "GPT Tutor"), pch = PCH[c("base", "tutor")], lwd = 1.6,
+         col = COL[c("base", "tutor")], bty = "n", cex = 0.85, text.col = COL["ink"], inset = c(0.01, 0))
 }
-panel(res$practice, "A. Practice score (AI available)", c(-0.05, 0.6), "topleft")
-panel(res$exam, "B. Exam score (no AI)", c(-0.2, 0.15))
+panel(res$practice, "A. Practice score (AI available)")
+panel(res$exam, "B. Exam score (no AI)")
 invisible(dev.off())
 
 save_results(list(res = res, rob = rob), "dynamics")

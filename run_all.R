@@ -4,8 +4,10 @@
 ## Usage (from the repository root):   Rscript run_all.R
 ##
 ## Runs every script in R/ in order, each in a fresh R session, and saves its
-## console output to output/logs/. Takes about four minutes on a laptop; almost
-## all of it is the cluster bootstrap for the quantile regressions.
+## console output to output/logs/. Takes about four minutes on a laptop; most
+## of it is the cluster bootstrap for the quantile regressions, and about a
+## minute is the randomization inference and bootstrap intervals in
+## 06_inference.R.
 ## =============================================================================
 
 scripts <- c("01_get_data.R", "02_descriptives.R", "03_replication.R",

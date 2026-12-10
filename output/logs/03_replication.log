@@ -22,3 +22,19 @@ GPTBase      48.3    -16.9
 GPTTutor    127.3     -1.3
 
 Baseline estimates match the published Table 1 to three decimals.
+
+Range of the point estimates across the specifications above:
+         Part2Tot         Part3Tot          
+GPTBase  "0.101 to 0.200" "-0.064 to -0.020"
+GPTTutor "0.359 to 0.385" "-0.004 to 0.006" 
+
+Non-compliant classroom-sessions in the main sample:
+ Class Session      arm classrooms_of_teacher
+   11S       2 GPT Base                     1
+   11S       4 GPT Base                     1
+    9J       1 GPT Base                     1
+All of them in classrooms whose teacher has no other classroom in the main sample: TRUE 
+Change in the estimates when they are dropped (max. absolute change 0.0006 ):
+         Part2Tot Part3Tot
+GPTBase    -1e-04    3e-04
+GPTTutor    6e-04   -1e-04

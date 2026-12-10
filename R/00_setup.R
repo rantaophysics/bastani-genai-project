@@ -3,7 +3,8 @@
 ##
 ## Sourced by every analysis script. Defines paths, loads packages, builds the
 ## analysis sample, and provides the inference helpers (cluster-robust tests,
-## wild cluster bootstrap, table writers) used throughout the project.
+## wild cluster bootstrap tests and confidence intervals, table writers) used
+## throughout the project.
 ##
 ## Nothing in this file writes output; it only defines objects.
 ## =============================================================================
@@ -32,14 +33,16 @@ CONTROLS <- "gpa_prev + teacher + Session + Grader + Year"
 BASE_RHS <- paste("GPTBase + GPTTutor +", CONTROLS)
 
 ## Figure colours (validated as colour-blind safe); shapes carry the same
-## identity so no figure relies on colour alone.
+## identity so no figure relies on colour alone. Control classrooms, where they
+## are drawn, use the muted grey and a square.
 COL <- c(base = "#d2622a", tutor = "#2a78d6", ink = "#222222", muted = "#8a8a8a",
          grid = "#e6e6e6")
-PCH <- c(base = 16, tutor = 17)
+PCH      <- c(base = 16, tutor = 17, control = 15)   # filled circle, triangle, square
+PCH_OPEN <- c(base = 1,  tutor = 2,  control = 0)    # the same shapes, open
 
 ## Class-sessions that teachers/staff reported as non-compliant (from the
-## authors' main_analysis.R); used only in robustness checks. Classes 10A and
-## 10B are honors classes, so only three of the five are in the main sample.
+## authors' main_analysis.R); used only in robustness checks. Classrooms 10A and
+## 10B are honors classrooms, so only three of the five are in the main sample.
 NONCOMPLIERS <- data.frame(
   Class   = c("11S", "11S", "10A", "9J", "10B"),
   Session = c(2, 4, 2, 1, 3)
@@ -49,11 +52,12 @@ NONCOMPLIERS <- data.frame(
 
 #' Load the analysis sample.
 #'
-#' Follows the paper: honors classrooms are excluded (they were not populated
-#' randomly). Adds factor versions of the fixed-effect variables, an arm label,
+#' Follows the paper: honors classrooms are excluded (unlike regular classrooms
+#' they are not populated randomly). Adds factor versions of the fixed-effect variables, an arm label,
 #' the practice-minus-exam gap, and prior-GPA terciles.
 #'
-#' @param include_honors keep honors classrooms (robustness only).
+#' @param include_honors keep honors classrooms (robustness and the description
+#'   of the design only).
 #' @return data.frame with one row per student x session.
 load_sample <- function(include_honors = FALSE) {
   if (!file.exists(DATA_FILE)) {
@@ -203,6 +207,77 @@ wild_coef <- function(fit, data, name, cluster = "Class", ...) {
   out
 }
 
+#' Wild cluster bootstrap confidence interval for one coefficient of an lm,
+#' obtained by inverting the test in wild_wald().
+#'
+#' The interval is the set of values b0 for which the bootstrap test of
+#' H0: b_j = b0 (null imposed) has a p-value of at least 1 - level. The
+#' hypothesis b_j = b0 is tested as "the coefficient is zero" in the regression
+#' of y - b0 * x_j on X, so wild_wald() is used unchanged. Every b0 uses the same
+#' seed, which makes the p-value a deterministic function of b0. The test is
+#' two-sided (it uses t^2), so the interval need not be symmetric around the
+#' estimate but treats both tails alike.
+#'
+#' Search and tolerance: from the estimate, step outwards in units of `step`
+#' CR1 standard errors until the test first rejects; then bisect between the
+#' last accepted and the first rejected value until they are less than `tol`
+#' apart, and report the accepted one. With tol = 1e-5 on a 0-1 score scale an
+#' endpoint is located to well within the three decimals that are reported.
+#'
+#' Built-in checks: (i) at each endpoint the statistic returned by wild_wald()
+#' equals the squared cluster-robust t statistic for H0: b_j = endpoint computed
+#' from lm() and vcovCL(); (ii) the four values 0.25, 0.5, 0.75 and 1 CR1
+#' standard errors outside each endpoint are all rejected and the estimate
+#' itself is accepted, which guards against a p-value function that is not
+#' monotone near the endpoint; (iii) zero lies in the interval exactly when the
+#' bootstrap p-value for H0: b_j = 0 is at least 1 - level.
+#'
+#' @return list(lo, hi, p0 = bootstrap p-value of H0: b_j = 0, n_eval = number
+#'   of bootstrap tests run).
+wild_ci <- function(fit, data, name, cluster = "Class", level = 0.95,
+                    step = 0.5, tol = 1e-5, max_se = 25, ...) {
+  mf <- model.frame(fit)
+  X  <- model.matrix(fit)
+  X  <- X[, !is.na(coef(fit)), drop = FALSE]
+  j  <- match(name, colnames(X))
+  R  <- matrix(0, 1, ncol(X)); R[1, j] <- 1
+  y  <- model.response(mf)
+  cl <- data[rownames(mf), cluster]
+  Xr <- X[, -j, drop = FALSE]
+  b  <- unname(coef(fit)[name])
+  se <- sqrt(vcovCL(fit, cluster = cl)[name, name])
+  alpha  <- 1 - level
+  n_eval <- 0
+  test <- function(b0) { n_eval <<- n_eval + 1; wild_wald(y - b0 * X[, j], X, Xr, R, cl, ...) }
+
+  endpoint <- function(sgn) {
+    inside <- b; k <- step
+    repeat {                                   # bracket: step outwards until rejection
+      outside <- b + sgn * k * se
+      if (test(outside)$p < alpha) break
+      inside <- outside; k <- k + step
+      if (k > max_se) stop("wild_ci: no rejection within ", max_se, " standard errors")
+    }
+    while (abs(outside - inside) > tol) {      # bisect to the tolerance
+      mid <- (inside + outside) / 2
+      if (test(mid)$p >= alpha) inside <- mid else outside <- mid
+    }
+    inside
+  }
+  lo <- endpoint(-1); hi <- endpoint(1)
+
+  for (e in c(lo, hi)) {                       # check (i)
+    t_lm <- (b - e) / se
+    stopifnot(abs(test(e)$stat - t_lm^2) < 1e-6 * max(1, t_lm^2))
+  }
+  out_lo <- sapply(lo - (1:4) * se / 4, function(b0) test(b0)$p)   # check (ii)
+  out_hi <- sapply(hi + (1:4) * se / 4, function(b0) test(b0)$p)
+  stopifnot(all(out_lo < alpha), all(out_hi < alpha), test(b)$p >= alpha)
+  p0 <- test(0)$p                              # check (iii)
+  stopifnot((p0 >= alpha) == (lo <= 0 && hi >= 0))
+  list(lo = lo, hi = hi, p0 = p0, n_eval = n_eval)
+}
+
 ## ---- Small formatting helpers for LaTeX tables -------------------------------
 fmt  <- function(x, d = 3) {                    # fixed decimals; never prints "-0.000"
   s <- formatC(round(x, d), format = "f", digits = d)
@@ -210,6 +285,9 @@ fmt  <- function(x, d = 3) {                    # fixed decimals; never prints "
 }
 fmtp <- function(p) ifelse(p < 0.001, "$<$0.001", formatC(p, format = "f", digits = 3))
 fmt_n <- function(x) formatC(x, format = "d", big.mark = "{,}")
+fmt_ci <- function(lo, hi, d = 3) {             # "[lo, hi]" with proper minus signs
+  paste0("[", gsub("-", "$-$", fmt(lo, d)), ", ", gsub("-", "$-$", fmt(hi, d)), "]")
+}
 ## Tables report standard errors and, where computed, wild-bootstrap p-values.
 ## They deliberately carry no significance stars: conventional clustered t-tests
 ## over-reject in this design (see R/06_inference.R), so stars would mislead.

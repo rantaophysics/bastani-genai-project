@@ -1,41 +1,128 @@
-Identifying variation with teacher fixed effects:
-                                         Control GPT Base GPT Tutor
-Classrooms                                    17       13        14
-Teacher has classes in $\\geq 2$ arms         16        7        14
-Teacher has a single class in the sample       1        6         0
-Teachers: 18 | with >= 2 arms: 11 
-Teachers with both a Control and a GPT Base class: 4 
-Teacher-by-grade cells by the arms they contain:
-cell_arms
-             Control  Control + GPT Tutor             GPT Base 
-                   9                    6                    9 
-GPT Base + GPT Tutor            GPT Tutor 
-                   3                    5 
-Teacher-by-grade cells with both a Control and a GPT Base class: 0 
-                                                             Control GPT Base
-Classrooms                                                        17       13
-Teacher has classes in $\\geq 2$ arms                             16        7
-Teacher has a single class in the sample                           1        6
-Same teacher \\emph{and grade} has classes in $\\geq 2$ arms       6        3
-                                                             GPT Tutor
-Classrooms                                                          14
-Teacher has classes in $\\geq 2$ arms                               14
-Teacher has a single class in the sample                             0
-Same teacher \\emph{and grade} has classes in $\\geq 2$ arms         9
 
-Baseline coefficients under alternative inference procedures:
-                      est se_cr1 p_paper   p_tG se_cr3  p_cr3 p_wild
-Part2Tot GPTBase   0.1370 0.0310  0.0000 0.0001 0.0570 0.0205 0.0026
-Part2Tot GPTTutor  0.3613 0.0317  0.0000 0.0000 0.0514 0.0000 0.0000
-Part3Tot GPTBase  -0.0543 0.0224  0.0155 0.0197 0.0467 0.2506 0.1079
-Part3Tot GPTTutor -0.0043 0.0134  0.7470 0.7486 0.0234 0.8546 0.7772
-                  t_crit_wild   p_ri t_crit_ri placebo_rej
-Part2Tot GPTBase       2.7639 0.0048    2.8766      0.1570
-Part2Tot GPTTutor      3.2666 0.0002    3.4105      0.1970
-Part3Tot GPTBase       2.9499 0.1194    3.0341      0.1914
-Part3Tot GPTTutor      2.4232 0.7860    2.7172      0.1244
+=== Design, main sample: 44 classrooms, 18 teachers ===
+                  Control GPT Base GPT Tutor
+classrooms             17       13        14
+no_other_arm            1        6         0
+single                  1        6         0
+base_with_control      NA        5        NA
+Teachers with both a Control and a GPT Base classroom: 4 
+Teacher-by-grade cells with both a Control and a GPT Base classroom: 0 
+
+=== Design, honors sample: 50 classrooms, 19 teachers ===
+                  Control GPT Base GPT Tutor
+classrooms             19       15        16
+no_other_arm            1        6         1
+single                  1        2         1
+base_with_control      NA        7        NA
+Teachers with both a Control and a GPT Base classroom: 6 
+Teacher-by-grade cells with both a Control and a GPT Base classroom: 2 
+
+Honors classrooms, their arm, and their teacher's classrooms in the main sample:
+ Class    teacher       arm    teacher_in_main            main_arm
+   10C teacher_16   Control   single classroom            GPT Base
+   10B  teacher_3 GPT Tutor               none                    
+   10A  teacher_8  GPT Base   single classroom            GPT Base
+    9B teacher_10 GPT Tutor several classrooms Control + GPT Tutor
+    9A  teacher_7   Control   single classroom            GPT Base
+    9C  teacher_9  GPT Base   single classroom            GPT Base
+Single-classroom GPT Base teachers of the main sample: 6 | of these also teach an honors classroom: 4 | honors classroom is Control: 2 | is GPT Base: 2 
+Teachers whose only GPT Base vs Control contrast is regular vs honors: 2 of 6 teachers with both arms
+
+Single-classroom teachers: 7, of which in GPT Base: 6. P(at least 6 of 7 in GPT Base | 13 of 44 classrooms drawn at random) = 0.0014
+
+Partial leverage, GPT Base coefficient, main sample (G = 44)
+  share by arm of the classroom (%):
+  Control  GPT Base GPT Tutor 
+     32.1      46.6      21.3 
+  share of the 7 classrooms whose teacher has no classroom in another arm: 0.8%
+  three highest-leverage classrooms (%): 10H, 9N, 11Y = 10.4, 10.4, 9.4 | together 30.2%
+  effective number of clusters: 17.2 of 44
+
+Partial leverage, GPT Tutor coefficient, main sample (G = 44)
+  share by arm of the classroom (%):
+  Control  GPT Base GPT Tutor 
+     46.6       3.1      50.3 
+  share of the 7 classrooms whose teacher has no classroom in another arm: 0.3%
+  three highest-leverage classrooms (%): 9R, 10N, 10S = 8.7, 8.6, 7.7 | together 25.0%
+  effective number of clusters: 20.4 of 44
+
+Partial leverage, GPT Base coefficient, honors sample (G = 50)
+  share by arm of the classroom (%):
+  Control  GPT Base GPT Tutor 
+     36.7      46.4      16.9 
+  share of the 8 classrooms whose teacher has no classroom in another arm: 0.4%
+  three highest-leverage classrooms (%): 10H, 9N, 11Y = 9, 8.3, 7.6 | together 24.9%
+  effective number of clusters: 20.6 of 50
+
+Partial leverage, GPT Tutor coefficient, honors sample (G = 50)
+  share by arm of the classroom (%):
+  Control  GPT Base GPT Tutor 
+     46.0       4.8      49.2 
+  share of the 8 classrooms whose teacher has no classroom in another arm: 0.7%
+  three highest-leverage classrooms (%): 9R, 10N, 10S = 8.3, 8.2, 7.6 | together 24.0%
+  effective number of clusters: 22.3 of 50
+
+Main sample: 5 GPT Base classrooms share a teacher with a control classroom (10M, 11Y, 10H, 10R, 9N); their leverage for the GPT Base coefficient: 39.0%
+Leverage for the GPT Base coefficient in the honors sample of the regular/honors pairs (%):
+10U 10C  9F  9A 
+2.8 5.5 5.4 5.3 
+  together 19.0%
+
+Baseline coefficients under alternative inference procedures (N = 2848 , G = 44 ):
+                      est se_cr1   t_cr1   p_tG p_wild   ci_lo  ci_hi   p_ri
+Part2Tot GPTBase   0.1370 0.0310  4.4221 0.0001 0.0026  0.0596 0.2297 0.0048
+Part2Tot GPTTutor  0.3613 0.0317 11.3866 0.0000 0.0000  0.2731 0.4540 0.0002
+Part3Tot GPTBase  -0.0543 0.0224 -2.4220 0.0197 0.1079 -0.1158 0.0132 0.1194
+Part3Tot GPTTutor -0.0043 0.0134 -0.3226 0.7486 0.7772 -0.0394 0.0297 0.7860
+gap GPTBase        0.1914 0.0269  7.1243 0.0000 0.0001  0.1244 0.2707 0.0002
+gap GPTTutor       0.3656 0.0250 14.6226 0.0000 0.0000  0.2985 0.4437 0.0002
+                  se_cr3  p_cr3
+Part2Tot GPTBase  0.0570 0.0205
+Part2Tot GPTTutor 0.0514 0.0000
+Part3Tot GPTBase  0.0467 0.2506
+Part3Tot GPTTutor 0.0234 0.8546
+gap GPTBase       0.0655 0.0055
+gap GPTTutor      0.0432 0.0000
+
+Critical values and placebo rejection rates:
+                  p_paper t_crit_wild t_crit_ri placebo_rej
+Part2Tot GPTBase   0.0000      2.7639    2.8766      0.1570
+Part2Tot GPTTutor  0.0000      3.2666    3.4105      0.1970
+Part3Tot GPTBase   0.0155      2.9499    3.0341      0.1914
+Part3Tot GPTTutor  0.7470      2.4232    2.7172      0.1244
+gap GPTBase        0.0000      3.1150    2.9843      0.1758
+gap GPTTutor       0.0000      3.3336    3.3913      0.1962
+p_paper = CR1 p-value with the t(n-k) reference used in the paper's code; six decimals:
+ Part2Tot GPTBase Part2Tot GPTTutor  Part3Tot GPTBase Part3Tot GPTTutor 
+         0.000010          0.000000          0.015498          0.747036 
+      gap GPTBase      gap GPTTutor 
+         0.000000          0.000000 
 Conventional 5% critical value for |t|, t(G-1): 2.017 
+Conventional 95% intervals (CR1 standard error, t(G-1)):
+                       lo      hi
+Part2Tot GPTBase   0.0745  0.1995
+Part2Tot GPTTutor  0.2973  0.4253
+Part3Tot GPTBase  -0.0996 -0.0091
+Part3Tot GPTTutor -0.0313  0.0227
+gap GPTBase        0.1372  0.2455
+gap GPTTutor       0.3152  0.4160
 placebo_rej = share of placebo re-assignments in which the conventional 5% test rejects
+Ratio of jackknife to CR1 standard error:
+ Part2Tot GPTBase Part2Tot GPTTutor  Part3Tot GPTBase Part3Tot GPTTutor 
+             1.84              1.62              2.08              1.75 
+      gap GPTBase      gap GPTTutor 
+             2.44              1.73 
+
+Control means (main sample):
+Part2Tot Part3Tot      gap 
+   0.284    0.321   -0.038 
+Estimate and wild bootstrap 95% interval in % of the control mean; half-width of the interval;
+rule-of-thumb minimum detectable effect (80% power) = 1.429 x half-width:
+                  est_pct  lo_pct  hi_pct half_width mde80 mde80_pct
+Part2Tot GPTBase   48.275  21.007  80.929      0.085 0.122    42.827
+Part2Tot GPTTutor 127.288  96.216 159.973      0.090 0.129    45.567
+Part3Tot GPTBase  -16.908 -36.025   4.105      0.064 0.092    28.681
+Part3Tot GPTTutor  -1.343 -12.260   9.242      0.035 0.049    15.368
 
 Leave-one-classroom-out range of the estimates:
 $Part2Tot
@@ -48,6 +135,11 @@ $Part3Tot
 [1,] -0.0683  -0.0109
 [2,] -0.0302   0.0037
 
+$gap
+     GPTBase GPTTutor
+[1,]  0.1540   0.3440
+[2,]  0.2117   0.3881
+
 Leave-one-teacher-out range of the estimates:
 $Part2Tot
      GPTBase GPTTutor
@@ -59,35 +151,47 @@ $Part3Tot
 [1,] -0.0763  -0.0161
 [2,] -0.0315   0.0046
 
+$gap
+     GPTBase GPTTutor
+[1,]  0.1568   0.3421
+[2,]  0.2165   0.3887
+
 Most influential classrooms for the GPT Base exam effect (estimate when dropped):
     10H     10M      9R      9E     11Y      9K 
 -0.0683 -0.0624 -0.0620 -0.0381 -0.0316 -0.0302 
+GPT Base exam estimate when a single-teacher classroom is dropped: range -0.0562 to -0.0518 
 
-Sensitivity of the GPT Base exam effect:
+The GPT Base exam effect under alternative specifications:
                                           est     se   p_tG p_wild   p_ri    N
 Baseline (paper's specification)      -0.0543 0.0224 0.0197 0.1079 0.1194 2848
-No teacher fixed effects              -0.0200 0.0210 0.3478 0.3815 0.3772 2848
-Grade $\\times$ session fixed effects -0.0353 0.0207 0.0956 0.2551 0.2820 2848
-Teacher $\\times$ grade fixed effects  0.0077 0.0234 0.7432 0.8041 0.8250 2848
-GPT Base and control classes only     -0.0912 0.0194 0.0001 0.0446 0.0190 1886
-\\quad without teacher fixed effects  -0.0214 0.0202 0.2993 0.3435 0.3378 1886
-                                       G
-Baseline (paper's specification)      44
-No teacher fixed effects              44
-Grade $\\times$ session fixed effects 44
-Teacher $\\times$ grade fixed effects 44
-GPT Base and control classes only     30
-\\quad without teacher fixed effects  30
+No teacher effects                    -0.0200 0.0210 0.3478 0.3815 0.3772 2848
+Grade $\\times$ session effects added -0.0353 0.0207 0.0956 0.2551 0.2820 2848
+GPT Base and control classrooms only  -0.0912 0.0194 0.0001 0.0446 0.0190 1886
+\\quad without teacher effects        -0.0214 0.0202 0.2993 0.3435 0.3378 1886
+Honors classrooms included            -0.0639 0.0265 0.0197 0.0969 0.1078 3200
+\\quad with an honors indicator       -0.0367 0.0235 0.1241 0.2938 0.2822 3200
+Teacher $\\times$ grade effects        0.0077 0.0234 0.7432 0.8041 0.8250 2848
+                                       G honors_coef
+Baseline (paper's specification)      44          NA
+No teacher effects                    44          NA
+Grade $\\times$ session effects added 44          NA
+GPT Base and control classrooms only  30          NA
+\\quad without teacher effects        30          NA
+Honors classrooms included            50          NA
+\\quad with an honors indicator       50      0.1703
+Teacher $\\times$ grade effects       44          NA
+Range over the 7 specifications that compare GPT Base with control directly: -0.091 (GPT Base and control classrooms only) to -0.020 (No teacher effects)
+In % of the control mean: -28.4 to -6.2 
 
 Gap regression: Baseline controls  N = 2848 
             est     se       t p     lo     hi wild_p
 GPTBase  0.1914 0.0269  7.1243 0 0.1372 0.2455  1e-04
 GPTTutor 0.3656 0.0250 14.6226 0 0.3152 0.4160  0e+00
-  GPT Base = GPT Tutor: p = 9.44e-08 | wild p = 0.00240024 
+  GPT Base = GPT Tutor: p = 9.44e-08 | wild p = 0.0024 
 
 Gap regression: Session effects only  N = 2899 
             est     se       t p     lo     hi wild_p
 GPTBase  0.2249 0.0305  7.3683 0 0.1633 0.2864      0
 GPTTutor 0.3924 0.0299 13.1079 0 0.3320 0.4527      0
-  GPT Base = GPT Tutor: p = 1.73e-05 | wild p = 0.00020002 
+  GPT Base = GPT Tutor: p = 1.73e-05 | wild p = 2e-04 
 Control mean of the gap: -0.038 

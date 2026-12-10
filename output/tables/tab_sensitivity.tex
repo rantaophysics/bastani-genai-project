@@ -2,13 +2,18 @@
 \toprule
  & & & \multicolumn{3}{c}{$p$-value} & & \\
 \cmidrule(lr){4-6}
-Specification & Estimate & SE & $t(G-1)$ & Wild bootstrap & Randomization & Obs. & Classes \\
+ & Estimate & SE & CR1 & Wild & Random. & Obs. & $G$ \\
 \midrule
+\multicolumn{8}{l}{\emph{GPT Base compared with control classrooms directly}} \\
 Baseline (paper's specification) & $-$0.054 & 0.022 & 0.020 & 0.108 & 0.119 & 2{,}848 & 44 \\
-No teacher fixed effects & $-$0.020 & 0.021 & 0.348 & 0.382 & 0.377 & 2{,}848 & 44 \\
-Grade $\times$ session fixed effects & $-$0.035 & 0.021 & 0.096 & 0.255 & 0.282 & 2{,}848 & 44 \\
-Teacher $\times$ grade fixed effects & 0.008 & 0.023 & 0.743 & 0.804 & 0.825 & 2{,}848 & 44 \\
-GPT Base and control classes only & $-$0.091 & 0.019 & $<$0.001 & 0.045 & 0.019 & 1{,}886 & 30 \\
-\quad without teacher fixed effects & $-$0.021 & 0.020 & 0.299 & 0.344 & 0.338 & 1{,}886 & 30 \\
+No teacher effects & $-$0.020 & 0.021 & 0.348 & 0.382 & 0.377 & 2{,}848 & 44 \\
+Grade $\times$ session effects added & $-$0.035 & 0.021 & 0.096 & 0.255 & 0.282 & 2{,}848 & 44 \\
+GPT Base and control classrooms only & $-$0.091 & 0.019 & $<$0.001 & 0.045 & 0.019 & 1{,}886 & 30 \\
+\quad without teacher effects & $-$0.021 & 0.020 & 0.299 & 0.344 & 0.338 & 1{,}886 & 30 \\
+Honors classrooms included & $-$0.064 & 0.026 & 0.020 & 0.097 & 0.108 & 3{,}200 & 50 \\
+\quad with an honors indicator & $-$0.037 & 0.023 & 0.124 & 0.294 & 0.282 & 3{,}200 & 50 \\
+\addlinespace
+\multicolumn{8}{l}{\emph{Diagnostic: comparisons within teacher and grade only}} \\
+Teacher $\times$ grade effects & 0.008 & 0.023 & 0.743 & 0.804 & 0.825 & 2{,}848 & 44 \\
 \bottomrule
 \end{tabular}

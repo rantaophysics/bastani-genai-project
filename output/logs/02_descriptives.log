@@ -12,11 +12,21 @@ Observations by session and arm:
   3     283      214       245
   4     258      201       236
 
+Codes of the ordinal survey items (students in the main sample):
+  education_parent: 0--8 | chatgpt_use: 0--4 
+
 Balance p-values (clustered joint test):
              gpa_prev                female     private_tutorship 
                 0.858                 0.981                 0.220 
 n_weekday_study_hours      education_parent           chatgpt_use 
                 0.630                 0.394                 0.065 
+Raw outcome means by arm:
+          Part2Tot Part3Tot
+Control      0.284    0.321
+GPT Base     0.474    0.287
+GPT Tutor    0.669    0.315
+Share of exam scores equal to zero: 0.132 
+Teachers in the main sample: 18 
 
 Mean sessions attended by arm:
   Control  GPT Base GPT Tutor 
@@ -30,3 +40,5 @@ Classroom-sessions with no observations:
    10P       2 Control
 
 Rows with missing prior GPA: 50 | missing grader: 1 
+Rows with all baseline controls observed: 2848 
+Honors classrooms excluded from the main sample: 6 

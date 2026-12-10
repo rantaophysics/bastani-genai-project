@@ -1,12 +1,17 @@
 \begin{tabular}{lcccccccc}
 \toprule
- & & \multicolumn{2}{c}{Standard error} & \multicolumn{5}{c}{$p$-value} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-9}
- & Estimate & CR1 & Jackknife & CR1, $t(n-k)$ & CR1, $t(G-1)$ & Jackknife & Wild bootstrap & Randomization \\
+ & & \multicolumn{2}{c}{Standard error} & \multicolumn{4}{c}{$p$-value} & Wild bootstrap \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-8}
+ & Estimate & CR1 & Jackknife & CR1 & Wild & Random. & Jackknife & 95\% interval \\
 \midrule
-Practice, GPT Base & 0.137 & 0.031 & 0.057 & $<$0.001 & $<$0.001 & 0.021 & 0.003 & 0.005 \\
-Practice, GPT Tutor & 0.361 & 0.032 & 0.051 & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 \\
-Exam, GPT Base & $-$0.054 & 0.022 & 0.047 & 0.015 & 0.020 & 0.251 & 0.108 & 0.119 \\
-Exam, GPT Tutor & $-$0.004 & 0.013 & 0.023 & 0.747 & 0.749 & 0.855 & 0.777 & 0.786 \\
+\multicolumn{9}{l}{\emph{Practice score} (control mean 0.284)} \\
+\quad GPT Base & 0.137 & 0.031 & 0.057 & $<$0.001 & 0.003 & 0.005 & 0.021 & [0.060, 0.230] \\
+\quad GPT Tutor & 0.361 & 0.032 & 0.051 & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 & [0.273, 0.454] \\
+\multicolumn{9}{l}{\emph{Exam score} (control mean 0.321)} \\
+\quad GPT Base & $-$0.054 & 0.022 & 0.047 & 0.020 & 0.108 & 0.119 & 0.251 & [$-$0.116, 0.013] \\
+\quad GPT Tutor & $-$0.004 & 0.013 & 0.023 & 0.749 & 0.777 & 0.786 & 0.855 & [$-$0.039, 0.030] \\
+\multicolumn{9}{l}{\emph{Practice minus exam} (control mean $-$0.038)} \\
+\quad GPT Base & 0.191 & 0.027 & 0.065 & $<$0.001 & $<$0.001 & $<$0.001 & 0.006 & [0.124, 0.271] \\
+\quad GPT Tutor & 0.366 & 0.025 & 0.043 & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 & [0.299, 0.444] \\
 \bottomrule
 \end{tabular}
