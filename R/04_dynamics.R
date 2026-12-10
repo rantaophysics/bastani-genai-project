@@ -9,8 +9,7 @@
 ## statistic with both the F(q, G-1) reference and the wild cluster bootstrap.
 ##
 ## Input : data/final_data.csv
-## Output: output/tables/tab_sessions.tex    (report Table A1)
-##         output/figures/fig_dynamics.pdf   (report Figure 2)
+## Output: output/tables/tab_sessions.tex    (supplementary)
 ##         output/logs/dynamics.rds
 ## =============================================================================
 
@@ -117,35 +116,5 @@ lines <- c(
 lines <- lines[-(length(lines) - 2)]            # drop the last \addlinespace
 write_tex(lines, "tab_sessions")
 
-## ---- Figure: session-specific effects with 95% confidence intervals --------------------------
-## Both panels use the same vertical scale, so the size of the practice effects
-## can be compared directly with the size of the exam effects.
-ylim <- c(-0.2, 0.6)
-stopifnot(all(sapply(res, function(r) sapply(c("GPTBase", "GPTTutor"), function(a)
-  min(r[[a]]$by_session$lo) > ylim[1] && max(r[[a]]$by_session$hi) < ylim[2]))))
-pdf(file.path(FIG_DIR, "fig_dynamics.pdf"), width = 7.2, height = 2.75)
-par(mfrow = c(1, 2), mar = c(3.6, 3.8, 2.2, 0.8), mgp = c(2.3, 0.6, 0), tcl = -0.25,
-    cex.axis = 0.85, cex.lab = 0.9, family = "sans")
-panel <- function(r, title) {
-  plot(NA, xlim = c(0.6, 4.4), ylim = ylim, xaxt = "n", yaxt = "n", bty = "n",
-       xlab = "Session", ylab = "Effect relative to control")
-  abline(h = pretty(ylim), col = COL["grid"], lwd = 0.8)
-  abline(h = 0, col = COL["ink"], lwd = 1)
-  axis(1, at = 1:4, col = NA, col.ticks = COL["muted"])
-  axis(2, las = 1, col = NA, col.ticks = COL["muted"])
-  off <- c(GPTBase = -0.08, GPTTutor = 0.08); key <- c(GPTBase = "base", GPTTutor = "tutor")
-  for (arm in c("GPTBase", "GPTTutor")) {
-    b <- r[[arm]]$by_session; x <- 1:4 + off[arm]
-    segments(x, b$lo, x, b$hi, col = COL[key[arm]], lwd = 1.6)
-    lines(x, b$est, col = COL[key[arm]], lwd = 1.6)
-    points(x, b$est, pch = PCH[key[arm]], col = COL[key[arm]], cex = 1.15)
-  }
-  title(main = title, adj = 0, cex.main = 0.95, font.main = 1, col.main = COL["ink"])
-  legend("topleft", legend = c("GPT Base", "GPT Tutor"), pch = PCH[c("base", "tutor")], lwd = 1.6,
-         col = COL[c("base", "tutor")], bty = "n", cex = 0.85, text.col = COL["ink"], inset = c(0.01, 0))
-}
-panel(res$practice, "A. Practice score (AI available)")
-panel(res$exam, "B. Exam score (no AI)")
-invisible(dev.off())
 
 save_results(list(res = res, rob = rob), "dynamics")

@@ -44,27 +44,27 @@ example `Rscript R/03_replication.R`.
 | `R/00_setup.R` | Paths, constants, the analysis sample, and the inference helpers (cluster-robust tests, wild cluster bootstrap tests and confidence intervals, table writers). Sourced by every other script | |
 | `R/01_get_data.R` | Downloads `final_data.csv` from the authors' repository at a pinned commit and verifies its checksum | |
 | `R/02_descriptives.R` | Sample sizes, descriptive statistics, balance and attendance | Table 1 |
-| `R/03_replication.R` | Replicates the paper's Table 1 and stops if the estimates do not match; logs all four coefficients under alternative specifications and the check on non-compliant classroom-sessions | numbers quoted in Sections 4.1-4.2 (no table) |
-| `R/04_dynamics.R` | Effects by session, equality and trend tests, robustness | Figure 2, Table A1 |
-| `R/05_distribution.R` | Quantile regressions, effects by prior-GPA tercile, linear probability models for two points of the exam-score distribution | Figure 3, Table 5, Table A2 |
-| `R/06_inference.R` | Teacher-by-arm structure with and without honors classrooms, partial leverage and effective number of clusters; the baseline coefficients for the practice score, the exam score and their gap under four inference procedures, with wild-bootstrap confidence intervals; leave-one-out estimates; the GPT Base exam effect under alternative specifications | Tables 2-4, Figure 1 |
+| `R/03_replication.R` | Replicates the paper's Table 1 and stops if the estimates do not match; logs all four coefficients under alternative specifications and the check on non-compliant classroom-sessions | numbers quoted in Section 4 (no table) |
+| `R/04_dynamics.R` | Effects by session, equality and trend tests, robustness | numbers in Section 4; Figure 2A-B |
+| `R/05_distribution.R` | Quantile regressions, effects by prior-GPA tercile, linear probability models for two points of the exam-score distribution | numbers in Section 4; Figure 2C-D |
+| `R/06_inference.R` | Teacher-by-arm structure with and without honors classrooms, partial leverage and effective number of clusters; the baseline coefficients for the practice score, the exam score and their gap under four inference procedures, with wild-bootstrap confidence intervals; leave-one-out estimates; the GPT Base exam effect under alternative specifications | Tables 2-3, numbers in Sections 2 and 4, Figure 1 |
+| `R/07_figures.R` | Draws both figures from the results saved by scripts 04-06 | Figures 1-2 |
 | `data/` | Empty until `01_get_data.R` runs; see `data/README.md` for the variables | |
-| `output/tables/` | LaTeX table fragments, one per table in the report | |
+| `output/tables/` | LaTeX table fragments: the three tables of the report and four supplementary tables it cites | |
 | `output/figures/` | PDF figures, one per figure in the report | |
 | `output/logs/` | Console output of each script and the R session information. Every number in the text of the report is taken from these logs or from the tables | |
 
 | Report item | File | Script |
 |---|---|---|
 | Table 1: sample and descriptive statistics | `output/tables/tab_descriptives.tex` | `02` |
-| Table 2: teacher-by-arm structure and leverage | `output/tables/tab_design.tex` | `06` |
-| Table 3: baseline estimates under alternative inference procedures | `output/tables/tab_inference.tex` | `06` |
-| Table 4: GPT Base exam effect under alternative specifications | `output/tables/tab_sensitivity.tex` | `06` |
-| Table 5: effects by tercile of prior GPA | `output/tables/tab_terciles.tex` | `05` |
-| Table A1: effects by session | `output/tables/tab_sessions.tex` | `04` |
-| Table A2: quantile regressions | `output/tables/tab_quantile.tex` | `05` |
-| Figure 1: leave-one-out estimates against leverage | `output/figures/fig_leaveout.pdf` | `06` |
-| Figure 2: effects by session | `output/figures/fig_dynamics.pdf` | `04` |
-| Figure 3: quantile effects | `output/figures/fig_quantile.pdf` | `05` |
+| Table 2: baseline estimates under alternative inference procedures | `output/tables/tab_inference.tex` | `06` |
+| Table 3: GPT Base exam effect under alternative specifications | `output/tables/tab_sensitivity.tex` | `06` |
+| Figure 1: leave-one-out estimates against leverage | `output/figures/fig_leverage.pdf` | `07` |
+| Figure 2: effects by session, score quantile and prior GPA | `output/figures/fig_effects.pdf` | `07` |
+| Supplementary: teacher-by-arm structure and leverage | `output/tables/tab_design.tex` | `06` |
+| Supplementary: effects by session | `output/tables/tab_sessions.tex` | `04` |
+| Supplementary: quantile regressions | `output/tables/tab_quantile.tex` | `05` |
+| Supplementary: effects by tercile of prior GPA | `output/tables/tab_terciles.tex` | `05` |
 
 ## Data
 
@@ -98,9 +98,10 @@ file is updated.
 - **No significance stars.** Conventional clustered tests over-reject in this
   design (see `R/06_inference.R`), so tables report standard errors and
   bootstrap *p*-values instead.
-- **Figures do not rely on colour alone.** GPT Base is orange with circles, GPT
-  Tutor blue with triangles, control grey with squares (`COL`, `PCH` in
-  `R/00_setup.R`).
+- **Figures do not rely on colour alone.** GPT Base is orange with diamonds,
+  GPT Tutor blue with circles, control grey with triangles (`FIG_COL`,
+  `FIG_PCH` in `R/00_setup.R`). All figures are drawn in one script from saved
+  results, so their style can be changed without re-running the analysis.
 
 ## Methods implemented in `R/00_setup.R` and `R/06_inference.R`
 

@@ -10,7 +10,7 @@
 ## The script stops if the baseline estimates do not match the published ones.
 ## It writes no table: the baseline estimates are tabulated, with every
 ## inference procedure, by 06_inference.R (report Table 3), and the
-## specification checks for the GPT Base exam effect are in report Table 4.
+## specification checks for the GPT Base exam effect are in report Table 3.
 ## The log of this script is the source of the sentences in the report about
 ## the practice effects and the GPT Tutor exam effect across specifications and
 ## about the non-compliant classroom-sessions.

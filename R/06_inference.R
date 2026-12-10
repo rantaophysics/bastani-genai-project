@@ -21,10 +21,9 @@
 ##     controls.
 ##
 ## Input : data/final_data.csv
-## Output: output/tables/tab_design.tex       (report Table 2)
-##         output/tables/tab_inference.tex    (report Table 3)
-##         output/tables/tab_sensitivity.tex  (report Table 4)
-##         output/figures/fig_leaveout.pdf    (report Figure 1)
+## Output: output/tables/tab_design.tex       (supplementary)
+##         output/tables/tab_inference.tex    (report Table 2)
+##         output/tables/tab_sensitivity.tex  (report Table 3)
 ##         output/logs/inference.rds
 ## =============================================================================
 
@@ -485,57 +484,6 @@ lines <- c(
 )
 write_tex(lines, "tab_sensitivity")
 
-## ---- Figure: leave-one-classroom-out exam estimates against partial leverage ---------------------
-## One point per classroom: horizontal position = the classroom's partial
-## leverage for the coefficient, vertical position = the estimate when that
-## classroom is dropped. Colour and shape give the arm of the classroom; open
-## symbols mark classrooms whose teacher has no other classroom in the main
-## sample. The horizontal axis is on a square-root scale, which separates the
-## many classrooms with little leverage. Both panels share both scales.
-full <- inf_tab[c("Part3Tot GPTBase", "Part3Tot GPTTutor"), "est"]
-key_of <- c("Control" = "control", "GPT Base" = "base", "GPT Tutor" = "tutor")
-colk   <- c(control = unname(COL["muted"]), base = unname(COL["base"]), tutor = unname(COL["tutor"]))
-ylim   <- range(c(loo$Part3Tot, 0)) + c(-0.006, 0.008)
-xticks <- c(0, 0.25, 1, 2, 4, 6, 8, 10)                     # leverage share in %
-stopifnot(100 * max(sapply(lev$main, function(l) max(l$share))) < 11)
-lab_pos <- list(GPTBase  = c("10H" = 1, "9N" = 3, "11Y" = 3),   # side of the point for each label
-                GPTTutor = c("9R" = 1, "10N" = 4, "10S" = 3))
-pdf(file.path(FIG_DIR, "fig_leaveout.pdf"), width = 7.2, height = 3.2)
-par(mfrow = c(1, 2), mar = c(3.6, 3.9, 2.2, 0.6), mgp = c(2.3, 0.6, 0), tcl = -0.25,
-    cex.axis = 0.8, cex.lab = 0.85, family = "sans")
-for (i in 1:2) {
-  a   <- ARMS[i]
-  sh  <- 100 * lev$main[[a]]$share[cm$Class]
-  est <- loo$Part3Tot[cm$Class, a]
-  k   <- key_of[as.character(cm$arm)]
-  plot(NA, xlim = sqrt(c(0, 11)), ylim = ylim, xaxt = "n", yaxt = "n", bty = "n",
-       xlab = "Leverage share (%, square-root scale)",
-       ylab = "Estimate without the classroom")
-  abline(h = pretty(ylim), col = COL["grid"], lwd = 0.8)
-  abline(h = 0, col = COL["ink"], lwd = 1)
-  abline(h = full[i], col = COL["ink"], lwd = 1, lty = 2)
-  axis(1, at = sqrt(xticks), labels = xticks, col = NA, col.ticks = COL["muted"])
-  axis(2, las = 1, col = NA, col.ticks = COL["muted"])
-  filled <- !cm$single
-  points(sqrt(sh[filled]), est[filled], pch = PCH[k[filled]], col = adjustcolor(colk[k[filled]], 0.8), cex = 0.95)
-  points(sqrt(sh[!filled]), est[!filled], pch = PCH_OPEN[k[!filled]], col = colk[k[!filled]], cex = 1.2, lwd = 1.3)
-  ## label the three classrooms with the highest leverage for this coefficient
-  lab <- names(top3("main", a))
-  stopifnot(setequal(lab, names(lab_pos[[a]])))
-  m <- match(lab, cm$Class)
-  text(sqrt(sh[m]), est[m], lab, pos = lab_pos[[a]][lab], offset = 0.4, cex = 0.7, col = COL["ink"], xpd = NA)
-  title(main = paste0(LETTERS[i], ". ", ARM_LAB[a], " coefficient"), adj = 0, cex.main = 0.95,
-        font.main = 1, col.main = COL["ink"])
-  if (i == 2)
-    legend("bottomleft", inset = c(0.02, 0.02), bty = "n", cex = 0.78, text.col = COL["ink"],
-           title = "Arm of the dropped classroom", title.adj = 0,
-           legend = c("Control", "GPT Base", "GPT Tutor", "open symbol: teacher's only classroom",
-                      "dashed line: full-sample estimate"),
-           pch = c(PCH[c("control", "base", "tutor")], PCH_OPEN["base"], NA),
-           lty = c(NA, NA, NA, NA, 2), col = c(colk[c("control", "base", "tutor")], colk["base"], COL["ink"]),
-           pt.cex = c(0.95, 0.95, 0.95, 1.2, 1), pt.lwd = c(1, 1, 1, 1.3, 1))
-}
-invisible(dev.off())
 
 save_results(list(design = design, honors_classrooms = hon, p_hyper = p_hyper, leverage = lev,
                   inf_tab = inf_tab, bound = bound, ctrl_mean = ctrl_mean, loo = loo, lot = lot,

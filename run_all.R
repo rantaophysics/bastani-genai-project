@@ -11,7 +11,7 @@
 ## =============================================================================
 
 scripts <- c("01_get_data.R", "02_descriptives.R", "03_replication.R",
-             "04_dynamics.R", "05_distribution.R", "06_inference.R")
+             "04_dynamics.R", "05_distribution.R", "06_inference.R", "07_figures.R")
 dir.create(file.path("output", "logs"), recursive = TRUE, showWarnings = FALSE)
 
 for (s in scripts) {

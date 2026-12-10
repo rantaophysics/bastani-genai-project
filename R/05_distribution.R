@@ -13,9 +13,8 @@
 ##     in the text of the report from the log.
 ##
 ## Input : data/final_data.csv
-## Output: output/tables/tab_terciles.tex    (report Table 5)
-##         output/tables/tab_quantile.tex    (report Table A2)
-##         output/figures/fig_quantile.pdf   (report Figure 3)
+## Output: output/tables/tab_terciles.tex    (supplementary)
+##         output/tables/tab_quantile.tex    (supplementary)
 ##         output/logs/distribution.rds
 ## =============================================================================
 
@@ -167,29 +166,6 @@ lines <- c(
 stopifnot(terc$practice$N == terc$exam$N)        # stated once, in the table notes of the report
 write_tex(lines, "tab_terciles")
 
-## ---- Figure: quantile effects ---------------------------------------------------------------------
-pdf(file.path(FIG_DIR, "fig_quantile.pdf"), width = 7.2, height = 2.75)
-par(mfrow = c(1, 2), mar = c(3.6, 3.8, 2.2, 0.8), mgp = c(2.3, 0.6, 0), tcl = -0.25,
-    cex.axis = 0.85, cex.lab = 0.9, family = "sans")
-ylim <- range(c(qr_lo, qr_hi, 0)) + c(-0.01, 0.01)
-qpanel <- function(a, key, title) {
-  plot(NA, xlim = c(0.08, 0.92), ylim = ylim, xaxt = "n", yaxt = "n", bty = "n",
-       xlab = "Quantile of the exam score", ylab = "Effect relative to control")
-  abline(h = pretty(ylim), col = COL["grid"], lwd = 0.8)
-  abline(h = 0, col = COL["ink"], lwd = 1)
-  axis(1, at = TAUS, labels = fmt(TAUS, 1), col = NA, col.ticks = COL["muted"])
-  axis(2, las = 1, col = NA, col.ticks = COL["muted"])
-  polygon(c(TAUS, rev(TAUS)), c(qr_lo[a, ], rev(qr_hi[a, ])),
-          col = adjustcolor(COL[key], 0.18), border = NA)
-  abline(h = ols[a, "est"], col = COL["muted"], lty = 2, lwd = 1.2)
-  lines(TAUS, qr_hat[a, ], col = COL[key], lwd = 1.8)
-  points(TAUS, qr_hat[a, ], pch = PCH[key], col = COL[key], cex = 1.05)
-  text(0.92, ols[a, "est"], "OLS", pos = 3, offset = 0.25, cex = 0.75, col = COL["muted"], xpd = NA)
-  title(main = title, adj = 0, cex.main = 0.95, font.main = 1, col.main = COL["ink"])
-}
-qpanel("GPTBase", "base", "A. GPT Base")
-qpanel("GPTTutor", "tutor", "B. GPT Tutor")
-invisible(dev.off())
 
 save_results(list(taus = TAUS, qr_hat = qr_hat, qr_se = qr_se, qr_lo = qr_lo, qr_hi = qr_hi,
                   ols = ols, ctrl_q = ctrl_q, terc = terc, lpm = lpm), "distribution")

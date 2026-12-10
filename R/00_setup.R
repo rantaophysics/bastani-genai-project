@@ -32,13 +32,12 @@ B_QR    <- 999       # cluster-bootstrap replications for quantile regression
 CONTROLS <- "gpa_prev + teacher + Session + Grader + Year"
 BASE_RHS <- paste("GPTBase + GPTTutor +", CONTROLS)
 
-## Figure colours (validated as colour-blind safe); shapes carry the same
-## identity so no figure relies on colour alone. Control classrooms, where they
-## are drawn, use the muted grey and a square.
-COL <- c(base = "#d2622a", tutor = "#2a78d6", ink = "#222222", muted = "#8a8a8a",
-         grid = "#e6e6e6")
-PCH      <- c(base = 16, tutor = 17, control = 15)   # filled circle, triangle, square
-PCH_OPEN <- c(base = 1,  tutor = 2,  control = 0)    # the same shapes, open
+## Figure style (all figures are drawn in R/07_figures.R). Each arm has a fixed
+## colour and a fixed marker shape, so no figure relies on colour alone. The
+## orange/blue pair is colour-blind safe; the control arm, the baseline, is a
+## neutral grey.
+FIG_COL <- c(base = "#d2622a", tutor = "#2a78d6", control = "#7a7f87", shade = "#f4f0ea")
+FIG_PCH <- c(base = 23, tutor = 21, control = 24)    # diamond, circle, triangle (fillable)
 
 ## Class-sessions that teachers/staff reported as non-compliant (from the
 ## authors' main_analysis.R); used only in robustness checks. Classrooms 10A and
